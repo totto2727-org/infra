@@ -26,8 +26,8 @@ CI does not deploy infrastructure.
 ## Deployment
 
 Complete the provider setup in the guides above and authenticate with `pulumi login`.
-The `aws`, `cloudflare`, and `github` projects each use a `production` stack and a corresponding Pulumi ESC environment.
-Use the [OCI production verification procedure](./oci/README.md#production-verification) for the adopted instance.
+Each project uses a `production` stack and a corresponding Pulumi ESC environment.
+Use the [OCI production verification procedure](./oci/README.md#3-verify-production) for the adopted instance.
 Select the `production` stack in each project before using just:
 
 ```bash
