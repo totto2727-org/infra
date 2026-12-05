@@ -71,6 +71,14 @@ test.each([
   })
 })
 
+test('adopts the existing public alchemy-workerd repository', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-alchemy-workerd')
+  expect(repository).toMatchObject({
+    id: 'alchemy-workerd',
+    inputs: { name: 'alchemy-workerd', visibility: 'public', hasIssues: true },
+  })
+})
+
 test.each(['syntree.mbt', 'tui.mbt', 'llm'])('adopts the existing public %s fork with its upstream source', (name) => {
   const repository = resources.find((resource) => resource.name === `repository-totto2727-org-${name}`)
   expect(repository).toMatchObject({

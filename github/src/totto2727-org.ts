@@ -3,10 +3,16 @@ import { orgProvider } from './totto2727-org-provider.ts'
 
 const createRepository = createRepositoryFactory('totto2727-org', orgProvider)
 
-export const alchemyWorkerd = createRepository('alchemy-workerd', {
-  autoInit: true,
-  description: 'Local development and self-hosted workerd cluster experiments with Alchemy',
-})
+export const alchemyWorkerd = createRepository(
+  'alchemy-workerd',
+  {
+    description: 'Local development and self-hosted workerd cluster experiments with Alchemy',
+    hasIssues: true,
+    visibility: 'public',
+  },
+  ['check'],
+  { import: 'alchemy-workerd' },
+)
 
 const template = (repository: string) => ({ includeAllBranches: false, owner: 'totto2727-org', repository })
 
