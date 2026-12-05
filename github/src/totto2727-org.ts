@@ -202,6 +202,9 @@ export const effectIdentify = createRepository(
   ['check'],
   { import: 'effect-identify' },
 )
+export const effectUiPlugins = createRepository('effect-ui-plugins', {
+  description: 'Optional Vite and Alchemy integrations for Effect UI',
+})
 export const e2e = createRepository('e2e', {
   description: 'Reusable Go CLI end-to-end test helpers',
 })

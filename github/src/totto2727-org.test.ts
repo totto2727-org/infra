@@ -45,6 +45,7 @@ test.each([
   { repository: 'decision-kit', contexts: ['check'] },
   { repository: 'effect-http', contexts: ['check'] },
   { repository: 'effect-identify', contexts: ['check'] },
+  { repository: 'effect-ui-plugins', contexts: ['check'] },
   { repository: 'syntree.mbt', contexts: ['check'] },
   { repository: 'tui.mbt', contexts: ['check'] },
   { repository: 'llm', contexts: ['test'] },
@@ -131,6 +132,23 @@ test('tracks the renamed Model repository with its original template and protect
   })
   const alerts = resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-model')
   expect(alerts?.inputs).toMatchObject({ repository: 'model', enabled: true })
+})
+
+test('creates effect-ui-plugins as an empty public repository with the shared security policy', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-effect-ui-plugins')
+  expect(repository).toMatchObject({
+    id: '',
+    inputs: {
+      name: 'effect-ui-plugins',
+      visibility: 'public',
+      securityAndAnalysis: {
+        secretScanning: { status: 'enabled' },
+        secretScanningPushProtection: { status: 'enabled' },
+      },
+    },
+  })
+  expect(repository?.inputs).not.toHaveProperty('autoInit')
+  expect(repository?.inputs).not.toHaveProperty('template')
 })
 
 test.each(['effect-http', 'effect-identify'])(

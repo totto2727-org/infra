@@ -127,6 +127,10 @@ export const totto2727OrgEffectIdentifyRepositoryName = org.effectIdentify.repos
 export const totto2727OrgEffectIdentifyRulesetId = org.effectIdentify.ruleset.id
 export const totto2727OrgEffectIdentifyVulnerabilityAlertId = org.effectIdentify.vulnerabilityAlerts.id
 
+export const totto2727OrgEffectUiPluginsRepositoryName = org.effectUiPlugins.repository.name
+export const totto2727OrgEffectUiPluginsRulesetId = org.effectUiPlugins.ruleset.id
+export const totto2727OrgEffectUiPluginsVulnerabilityAlertId = org.effectUiPlugins.vulnerabilityAlerts.id
+
 export const totto2727OrgE2eRepositoryName = org.e2e.repository.name
 export const totto2727OrgE2eRulesetId = org.e2e.ruleset.id
 export const totto2727OrgE2eVulnerabilityAlertId = org.e2e.vulnerabilityAlerts.id
