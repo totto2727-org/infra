@@ -38,11 +38,15 @@ beforeAll(async () => {
 })
 
 test.each([
+  { repository: 'alchemy-workerd', contexts: ['check'] },
   { repository: 'projektor', contexts: ['check'] },
+  { repository: 'mbtlint', contexts: ['check'] },
   { repository: 'mdts', contexts: ['check'] },
   { repository: 'nix-cache', contexts: ['check'] },
+  { repository: 'decision-kit', contexts: ['check'] },
   { repository: 'effect-http', contexts: ['check'] },
   { repository: 'effect-identify', contexts: ['check'] },
+  { repository: 'effect-ui-plugins', contexts: ['check'] },
   { repository: 'syntree.mbt', contexts: ['check'] },
   { repository: 'tui.mbt', contexts: ['check'] },
   { repository: 'llm', contexts: ['test'] },
@@ -131,6 +135,31 @@ test('tracks the renamed Model repository with its original template and protect
   expect(alerts?.inputs).toMatchObject({ repository: 'model', enabled: true })
 })
 
+test('adopts the public effect-ui-plugins repository with its template and the shared security policy', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-effect-ui-plugins')
+  expect(repository).toMatchObject({
+    id: 'effect-ui-plugins',
+    inputs: {
+      name: 'effect-ui-plugins',
+      description: 'Alchemy and Markdown integrations for Effect UI',
+      hasIssues: true,
+      isTemplate: false,
+      template: {
+        includeAllBranches: false,
+        owner: 'totto2727-org',
+        repository: 'template-vite-plus-lib',
+      },
+      visibility: 'public',
+      securityAndAnalysis: {
+        secretScanning: { status: 'enabled' },
+        secretScanningPushProtection: { status: 'enabled' },
+      },
+    },
+  })
+  expect(repository?.inputs).not.toHaveProperty('autoInit')
+  expect(repository?.provider).toContain('pulumi:providers:github::totto2727-org::id-totto2727-org')
+})
+
 test.each(['effect-http', 'effect-identify'])(
   'adopts existing %s with the shared public security policy without changing its template source',
   (name) => {
@@ -155,3 +184,19 @@ test.each(['effect-http', 'effect-identify'])(
     expect(repository?.provider).toContain('pulumi:providers:github::totto2727-org::id-totto2727-org')
   },
 )
+
+test.each([
+  { name: 'mbtlint', source: 'template-moonbit-simple' },
+  { name: 'decision-kit', source: 'template-vite-plus-lib' },
+])('adopts the public $name repository with its original template', ({ name, source }) => {
+  expect(resources.find((resource) => resource.name === `repository-totto2727-org-${name}`)).toMatchObject({
+    id: name,
+    inputs: {
+      name,
+      hasIssues: true,
+      isTemplate: false,
+      template: { includeAllBranches: false, owner: 'totto2727-org', repository: source },
+      visibility: 'public',
+    },
+  })
+})
