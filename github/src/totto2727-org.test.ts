@@ -38,6 +38,7 @@ beforeAll(async () => {
 })
 
 test.each([
+  { repository: 'alchemy-workerd', contexts: ['check'] },
   { repository: 'projektor', contexts: ['check'] },
   { repository: 'mbtlint', contexts: ['check'] },
   { repository: 'mdts', contexts: ['check'] },
