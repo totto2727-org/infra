@@ -134,12 +134,20 @@ test('tracks the renamed Model repository with its original template and protect
   expect(alerts?.inputs).toMatchObject({ repository: 'model', enabled: true })
 })
 
-test('creates effect-ui-plugins as an empty public repository with the shared security policy', () => {
+test('adopts the public effect-ui-plugins repository with its template and the shared security policy', () => {
   const repository = resources.find(({ name }) => name === 'repository-totto2727-org-effect-ui-plugins')
   expect(repository).toMatchObject({
-    id: '',
+    id: 'effect-ui-plugins',
     inputs: {
       name: 'effect-ui-plugins',
+      description: 'Alchemy and Markdown integrations for Effect UI',
+      hasIssues: true,
+      isTemplate: false,
+      template: {
+        includeAllBranches: false,
+        owner: 'totto2727-org',
+        repository: 'template-vite-plus-lib',
+      },
       visibility: 'public',
       securityAndAnalysis: {
         secretScanning: { status: 'enabled' },
@@ -148,7 +156,7 @@ test('creates effect-ui-plugins as an empty public repository with the shared se
     },
   })
   expect(repository?.inputs).not.toHaveProperty('autoInit')
-  expect(repository?.inputs).not.toHaveProperty('template')
+  expect(repository?.provider).toContain('pulumi:providers:github::totto2727-org::id-totto2727-org')
 })
 
 test.each(['effect-http', 'effect-identify'])(
