@@ -43,6 +43,10 @@ export const totto2727OrgAtlasToKyselyRepositoryName = org.atlasToKysely.reposit
 export const totto2727OrgAtlasToKyselyRulesetId = org.atlasToKysely.ruleset.id
 export const totto2727OrgAtlasToKyselyVulnerabilityAlertId = org.atlasToKysely.vulnerabilityAlerts.id
 
+export const totto2727OrgAuthProxyRepositoryName = org.authProxy.repository.name
+export const totto2727OrgAuthProxyRulesetId = org.authProxy.ruleset.id
+export const totto2727OrgAuthProxyVulnerabilityAlertId = org.authProxy.vulnerabilityAlerts.id
+
 export const totto2727OrgCPluginRepositoryName = org.cPlugin.repository.name
 export const totto2727OrgCPluginRulesetId = org.cPlugin.ruleset.id
 export const totto2727OrgCPluginVulnerabilityAlertId = org.cPlugin.vulnerabilityAlerts.id
