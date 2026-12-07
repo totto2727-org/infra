@@ -26,6 +26,8 @@ const mocks: pulumi.runtime.Mocks = {
         return { results: [{ name: 'Super Administrator - All Privileges', id: 'access-test-permission-group' }] }
       case 'cloudflare:index/getResourceGroups:getResourceGroups':
         return { results: [{ name: 'com.cloudflare.api.account.test-account', id: 'access-test-resource-group' }] }
+      case 'cloudflare:index/getWorker:getWorker':
+        return { id: '0123456789abcdef0123456789abcdef', name: 'auth-proxy' }
       default:
         throw new Error(`Unexpected provider invocation: ${args.token}`)
     }
@@ -42,7 +44,19 @@ const mocks: pulumi.runtime.Mocks = {
 
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
-  pulumi.runtime.setAllConfig({})
+  const secretConfig = {
+    'authProxySecrets:githubAppId': 'test-github-app-id',
+    'authProxySecrets:githubAppInstallationId': 'test-github-app-installation-id',
+    'authProxySecrets:githubAppPrivateKey': 'test-github-app-private-key',
+    'authProxySecrets:githubReadAllToken': 'test-github-read-all-token',
+    'authProxySecrets:cloudflareBrowserRunToken': 'test-cloudflare-browser-run-token',
+    'authProxySecrets:context7ApiKey': 'test-context7-api-key',
+    'authProxySecrets:monidApiKey': 'test-monid-api-key',
+    'authProxySecrets:projektorApiToken': 'test-projektor-api-token',
+    'authProxySecrets:tursoApiToken': 'test-turso-api-token',
+    'authProxySecrets:tursoDbAuthToken': 'test-turso-db-auth-token',
+  }
+  pulumi.runtime.setAllConfig(secretConfig, Object.keys(secretConfig))
   await pulumi.runtime.setMocks(mocks, 'cloudflare', 'production')
 
   await pulumi.runtime.runInPulumiStack(async () => {

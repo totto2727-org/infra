@@ -12,6 +12,12 @@ export const zoneID = '502c8e36ae3b0e13da67e015e67c6b35'
 
 const stack = pulumi.getStack()
 const environmentName = stack === 'production' ? 'prod' : stack
+const projectConfig = new pulumi.Config()
+
+export const authProxyWorkerName =
+  projectConfig.get('authProxyWorkerName') ?? process.env['CLOUDFLARE_AUTH_PROXY_WORKER_NAME'] ?? 'auth-proxy'
+export const authProxyWorkerIdOverride =
+  projectConfig.get('authProxyWorkerId') ?? process.env['CLOUDFLARE_AUTH_PROXY_WORKER_ID']
 
 export const resourceName = (name: string) => `iac-${environmentName}-${name}`
 

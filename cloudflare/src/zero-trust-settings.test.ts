@@ -65,7 +65,7 @@ const expectedResources = [
     inputs: {
       accountId: 'test-account',
       settings: {
-        tlsDecrypt: { enabled: false },
+        tlsDecrypt: { enabled: true },
         extendedEmailMatching: { enabled: false },
         certificate: { id: 'aab62902-08c8-4a06-aee7-fea2b805c45c' },
       },
@@ -210,9 +210,9 @@ test('uses authorized native singleton initialization for the five existing devi
       type: 'cloudflare:index/zeroTrustDeviceSettings:ZeroTrustDeviceSettings',
       inputs: {
         accountId: 'test-account',
-        gatewayProxyEnabled: false,
+        gatewayProxyEnabled: true,
         gatewayUdpProxyEnabled: false,
-        rootCertificateInstallationEnabled: false,
+        rootCertificateInstallationEnabled: true,
         disableForTime: 0,
         useZtVirtualIp: false,
       },

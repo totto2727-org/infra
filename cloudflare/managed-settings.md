@@ -16,8 +16,10 @@ Resources have individual declarations, and account and Zone identifiers come fr
 | `src/dns-settings.ts`                                                                                  | Account DNS defaults, Zone DNS settings and schema validation defaults                           |
 | `src/email-routing.ts`                                                                                 | Email Routing settings, apex/subdomain DNS controllers and catch-all rule                        |
 | `src/notifications.ts`                                                                                 | Web Analytics email notification                                                                 |
+| `src/secrets-store.ts`                                                                                 | Account Cloudflare Secrets Store and auth-proxy Worker secrets                                   |
 | `src/zone-settings.ts`                                                                                 | Editable Zone settings, DNSSEC, URL normalization, cache, bots, managed headers and TLS settings |
 | `src/zero-trust.ts`                                                                                    | Gateway logging                                                                                  |
+| `src/zero-trust-gateway-auth-proxy.ts`                                                                 | Gateway `Do Not Inspect` and `Forward` HTTP policies for the `auth-proxy` Worker                 |
 | `src/zero-trust-settings.ts`                                                                           | Organization, shared Gateway, DNS location, WARP, connectivity, DLP and identity settings        |
 | `src/web-analytics.ts`                                                                                 | Zone-wide Web Analytics site                                                                     |
 
@@ -25,12 +27,13 @@ Native API list inputs, such as policy matchers and split-tunnel networks, remai
 Resources themselves are not created from configuration arrays or factories.
 Email Routing owns MX, DKIM and SPF records; only the independent DMARC record is declared as a `DnsRecord`.
 
-| Reference                                                    | Handling                                                |
-| ------------------------------------------------------------ | ------------------------------------------------------- |
-| IAM permission/resource groups                               | Native data sources, exact names, unique match required |
-| Missing/ambiguous IAM names or retrieval limit reached       | Stop; no fallback ID                                    |
-| Existing imports and centralized Zone identity               | Keep bootstrap identifiers                              |
-| Gateway certificate, DNS allocation and DMARC report address | Keep service-issued values without a stable name        |
+| Reference                                                    | Handling                                                                                                                                                                         |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IAM permission/resource groups                               | Native data sources, exact names, unique match required                                                                                                                          |
+| Missing/ambiguous IAM names or retrieval limit reached       | Stop; no fallback ID                                                                                                                                                             |
+| `auth-proxy` Worker ID for Gateway `Forward`                 | Native `getWorker` lookup by name (`auth-proxy`), with optional `cloudflare:authProxyWorkerName` / `cloudflare:authProxyWorkerId` (or `CLOUDFLARE_AUTH_PROXY_WORKER_*`) override |
+| Existing imports and centralized Zone identity               | Keep bootstrap identifiers                                                                                                                                                       |
+| Gateway certificate, DNS allocation and DMARC report address | Keep service-issued values without a stable name                                                                                                                                 |
 
 ## Not managed
 
@@ -54,7 +57,7 @@ Email Routing owns MX, DKIM and SPF records; only the independent DMARC record i
 | Unavailable product configuration                                              | 未使用・調査制限       |
 | `openshell.totto2727.dev` and unused Tunnels                                   | 削除候補               |
 
-「Pulumiで管理不可」は、使用中のCloudflare provider `6.23.3`で表現できない項目です。
+「Pulumiで管理不可」は、使用中のCloudflare provider `6.24.0`で表現できない項目です。
 Unknown ruleset contents are not replaced with inferred empty rules.
 URL normalization owns its backing rules, and automatic SSL management owns the current SSL mode.
 Deletion candidates are excluded from adoption, not deleted by this program.
