@@ -40,6 +40,18 @@ values:
     CLOUDFLARE_API_TOKEN:
       fn::secret: dummy-cloudflare-api-token
     CLOUDFLARE_ACCOUNT_ID: 5643a837ef66765e7881c0831a36ebed
+  environmentVariables:
+    CLOUDFLARE_ACCOUNT_ID: ${cloudflare.CLOUDFLARE_ACCOUNT_ID}
+  pulumiConfig:
+    cloudflare:apiToken: ${cloudflare.CLOUDFLARE_API_TOKEN}
+```
+
+### cloudflare/secrets-store
+
+Pulumi Console → **ESC → `cloudflare/secrets-store`**: keep Cloudflare Secrets Store values isolated from `cloudflare/production` in this dedicated ESC environment (attached alongside `cloudflare/production` in `cloudflare/Pulumi.production.yaml`).
+
+```yaml
+values:
   authProxySecrets:
     githubAppId:
       fn::secret: dummy-github-app-id
@@ -61,10 +73,7 @@ values:
       fn::secret: dummy-turso-api-token
     tursoDbAuthToken:
       fn::secret: dummy-turso-db-auth-token
-  environmentVariables:
-    CLOUDFLARE_ACCOUNT_ID: ${cloudflare.CLOUDFLARE_ACCOUNT_ID}
   pulumiConfig:
-    cloudflare:apiToken: ${cloudflare.CLOUDFLARE_API_TOKEN}
     authProxySecrets:githubAppId: ${authProxySecrets.githubAppId}
     authProxySecrets:githubAppInstallationId: ${authProxySecrets.githubAppInstallationId}
     authProxySecrets:githubAppPrivateKey: ${authProxySecrets.githubAppPrivateKey}
@@ -77,12 +86,7 @@ values:
     authProxySecrets:tursoDbAuthToken: ${authProxySecrets.tursoDbAuthToken}
 ```
 
-Optional overrides for the Gateway `Forward` target Worker (defaults to looking up Worker name `auth-proxy` via `cloudflare.getWorker`):
-
-- `cloudflare:authProxyWorkerName` (or `CLOUDFLARE_AUTH_PROXY_WORKER_NAME`)
-- `cloudflare:authProxyWorkerId` (or `CLOUDFLARE_AUTH_PROXY_WORKER_ID`, 32-character lowercase hex Worker ID)
-
-Deploy the `auth-proxy` Worker before running `just cloudflare-preview` / `just cloudflare-up`, or provide `authProxyWorkerId` explicitly.
+Deploy the `auth-proxy` Worker before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorker` can resolve its ID.
 If `default_secrets_store` already exists on the account, import it with `pulumi import cloudflare:index/secretsStore:SecretsStore iac-prod-secrets-store '<account_id>/<store_id>'` before applying.
 
 ## 3. Deploy

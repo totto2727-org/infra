@@ -6,7 +6,6 @@ const resources: pulumi.runtime.MockResourceArgs[] = []
 const options = new Map<string, pulumi.CustomResourceOptions>()
 const lookupCalls: pulumi.runtime.MockCallArgs[] = []
 let resolvedWorkerId: string | undefined
-let validateWorkerIdFn: ((workerId: string, source: string) => string) | undefined
 
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
@@ -22,7 +21,7 @@ beforeAll(async () => {
       newResource: (args) => {
         if (args.type !== 'pulumi:pulumi:Stack') resources.push(args)
         // oxlint-disable-next-line typescript/no-unsafe-assignment -- Echo native mock inputs as resource state.
-        return { id: args.id ?? `id-${args.name}`, state: args.inputs }
+        return { id: args.id || `id-${args.name}`, state: args.inputs }
       },
     },
     'cloudflare',
@@ -34,7 +33,6 @@ beforeAll(async () => {
       return undefined
     })
     const module = await import('./zero-trust-gateway-auth-proxy.ts')
-    validateWorkerIdFn = module.validateWorkerId
     await Promise.all([
       new Promise<void>((resolve) =>
         module.authProxyWorkerId.apply((value) => {
@@ -51,7 +49,7 @@ beforeAll(async () => {
 
 afterAll(() => vi.unstubAllEnvs())
 
-test('looks up the auth-proxy Worker ID by name and rejects invalid Worker IDs', () => {
+test('looks up the auth-proxy Worker ID by hardcoded name', () => {
   expect(lookupCalls).toEqual([
     expect.objectContaining({
       token: 'cloudflare:index/getWorker:getWorker',
@@ -62,8 +60,6 @@ test('looks up the auth-proxy Worker ID by name and rejects invalid Worker IDs',
     }),
   ])
   expect(resolvedWorkerId).toBe(mockWorkerId)
-  expect(validateWorkerIdFn?.(mockWorkerId, 'test')).toBe(mockWorkerId)
-  expect(() => validateWorkerIdFn?.('auth-proxy', 'test')).toThrow(/32-character lowercase hex/)
 })
 
 test('declares a Do Not Inspect policy that skips TLS decryption outside the six target services', () => {

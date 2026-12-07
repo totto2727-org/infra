@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import * as pulumi from '@pulumi/pulumi'
 import { afterAll, beforeAll, expect, test, vi } from 'vite-plus/test'
 
@@ -97,4 +99,10 @@ test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulum
     expect(secret.inputs['value']).toEqual(expect.objectContaining({ value: expect.any(String) }))
     expect(options.get(secret.name)).toEqual(expect.objectContaining({ protect: true }))
   }
+})
+
+test('attaches the dedicated cloudflare/secrets-store ESC environment in Pulumi.production.yaml', () => {
+  const stackConfig = readFileSync(new URL('../Pulumi.production.yaml', import.meta.url), 'utf8')
+  expect(stackConfig).toContain('- cloudflare/production')
+  expect(stackConfig).toContain('- cloudflare/secrets-store')
 })
