@@ -62,13 +62,13 @@ test('declares the account Secrets Store and exports its identifier and name', (
       type: 'cloudflare:index/secretsStore:SecretsStore',
       inputs: {
         accountId: 'test-account',
-        name: 'default_secrets_store',
+        name: 'default-secrets-store',
       },
     }),
   )
   expect(options.get('iac-prod-secrets-store')).toEqual(expect.objectContaining({ protect: true }))
   expect(exportedStoreId).toBe('id-iac-prod-secrets-store')
-  expect(exportedStoreName).toBe('default_secrets_store')
+  expect(exportedStoreName).toBe('default-secrets-store')
 })
 
 test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulumi secret inputs', () => {
@@ -97,8 +97,8 @@ test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulum
   }
 })
 
-test('attaches the dedicated cloudflare-default_secrets_store/production ESC environment in Pulumi.production.yaml', () => {
+test('attaches the dedicated cloudflare-default-secrets-store/production ESC environment in Pulumi.production.yaml', () => {
   const stackConfig = readFileSync(new URL('../Pulumi.production.yaml', import.meta.url), 'utf8')
   expect(stackConfig).toContain('- cloudflare/production')
-  expect(stackConfig).toContain('- cloudflare-default_secrets_store/production')
+  expect(stackConfig).toContain('- cloudflare-default-secrets-store/production')
 })

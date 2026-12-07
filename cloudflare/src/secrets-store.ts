@@ -10,7 +10,7 @@ export const secretsStore = new cloudflare.SecretsStore(
   config.resourceName('secrets-store'),
   {
     accountId: config.accountID,
-    name: 'default_secrets_store',
+    name: 'default-secrets-store',
   },
   { protect: true },
 )
