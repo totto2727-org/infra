@@ -46,9 +46,9 @@ values:
     cloudflare:apiToken: ${cloudflare.CLOUDFLARE_API_TOKEN}
 ```
 
-### cloudflare/secrets-store
+### cloudflare-default_secrets_store/production
 
-Pulumi Console → **ESC → `cloudflare/secrets-store`**: keep Cloudflare Secrets Store values isolated from `cloudflare/production` in this dedicated ESC environment (attached alongside `cloudflare/production` in `cloudflare/Pulumi.production.yaml`).
+Pulumi Console → **ESC → `cloudflare-default_secrets_store/production`**: keep Cloudflare Secrets Store values isolated from `cloudflare/production` in this dedicated ESC environment (attached alongside `cloudflare/production` in `cloudflare/Pulumi.production.yaml`).
 
 ```yaml
 values:
@@ -69,8 +69,6 @@ values:
       fn::secret: dummy-projektor-api-token
     tursoApiToken:
       fn::secret: dummy-turso-api-token
-    tursoDbAuthToken:
-      fn::secret: dummy-turso-db-auth-token
   pulumiConfig:
     authProxySecrets:githubAppId: ${authProxySecrets.githubAppId}
     authProxySecrets:githubAppPrivateKey: ${authProxySecrets.githubAppPrivateKey}
@@ -80,7 +78,6 @@ values:
     authProxySecrets:monidApiKey: ${authProxySecrets.monidApiKey}
     authProxySecrets:projektorApiToken: ${authProxySecrets.projektorApiToken}
     authProxySecrets:tursoApiToken: ${authProxySecrets.tursoApiToken}
-    authProxySecrets:tursoDbAuthToken: ${authProxySecrets.tursoDbAuthToken}
 ```
 
 Deploy the `auth-proxy` Worker before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorker` can resolve its ID.

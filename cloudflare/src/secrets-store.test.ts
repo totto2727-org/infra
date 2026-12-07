@@ -17,7 +17,6 @@ const secretConfig = {
   'authProxySecrets:monidApiKey': 'test-monid-api-key',
   'authProxySecrets:projektorApiToken': 'test-projektor-api-token',
   'authProxySecrets:tursoApiToken': 'test-turso-api-token',
-  'authProxySecrets:tursoDbAuthToken': 'test-turso-db-auth-token',
 }
 
 beforeAll(async () => {
@@ -74,7 +73,7 @@ test('declares the account Secrets Store and exports its identifier and name', (
 
 test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulumi secret inputs', () => {
   const secrets = resources.filter(({ type }) => type === 'cloudflare:index/secretsStoreSecret:SecretsStoreSecret')
-  expect(secrets).toHaveLength(9)
+  expect(secrets).toHaveLength(8)
   expect(secrets.map(({ inputs }) => inputs['name'])).toEqual([
     'GITHUB_APP_ID',
     'GITHUB_APP_PRIVATE_KEY',
@@ -84,7 +83,6 @@ test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulum
     'MONID_API_KEY',
     'PROJEKTOR_API_TOKEN',
     'TURSO_API_TOKEN',
-    'TURSO_DB_AUTH_TOKEN',
   ])
   for (const secret of secrets) {
     expect(secret.inputs).toEqual(
@@ -99,8 +97,8 @@ test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulum
   }
 })
 
-test('attaches the dedicated cloudflare/secrets-store ESC environment in Pulumi.production.yaml', () => {
+test('attaches the dedicated cloudflare-default_secrets_store/production ESC environment in Pulumi.production.yaml', () => {
   const stackConfig = readFileSync(new URL('../Pulumi.production.yaml', import.meta.url), 'utf8')
   expect(stackConfig).toContain('- cloudflare/production')
-  expect(stackConfig).toContain('- cloudflare/secrets-store')
+  expect(stackConfig).toContain('- cloudflare-default_secrets_store/production')
 })

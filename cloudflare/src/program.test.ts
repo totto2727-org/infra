@@ -39,7 +39,6 @@ beforeAll(async () => {
     'authProxySecrets:monidApiKey': 'test-monid-api-key',
     'authProxySecrets:projektorApiToken': 'test-projektor-api-token',
     'authProxySecrets:tursoApiToken': 'test-turso-api-token',
-    'authProxySecrets:tursoDbAuthToken': 'test-turso-db-auth-token',
   }
   pulumi.runtime.setAllConfig(secretConfig, Object.keys(secretConfig))
   await pulumi.runtime.runInPulumiStack(async () => {
@@ -73,7 +72,7 @@ afterAll(() => vi.unstubAllEnvs())
 
 describe('Cloudflare program ownership', () => {
   test('registers native protected resources with unique identities', () => {
-    expect(resources).toHaveLength(89)
+    expect(resources).toHaveLength(88)
     expect([...entrypointNames].sort()).toEqual([...options.keys()].sort())
     expect(new Set(resources.map(({ type, name }) => `${type}/${name}`)).size).toBe(resources.length)
     expect(options.size).toBe(resources.length)

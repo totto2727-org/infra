@@ -1,3 +1,3 @@
 environment:
   - cloudflare/production
-  - cloudflare/secrets-store
+  - cloudflare-default_secrets_store/production

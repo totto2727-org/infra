@@ -53,7 +53,6 @@ beforeAll(async () => {
     'authProxySecrets:monidApiKey': 'test-monid-api-key',
     'authProxySecrets:projektorApiToken': 'test-projektor-api-token',
     'authProxySecrets:tursoApiToken': 'test-turso-api-token',
-    'authProxySecrets:tursoDbAuthToken': 'test-turso-db-auth-token',
   }
   pulumi.runtime.setAllConfig(secretConfig, Object.keys(secretConfig))
   await pulumi.runtime.setMocks(mocks, 'cloudflare', 'production')

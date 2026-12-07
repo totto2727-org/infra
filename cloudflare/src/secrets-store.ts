@@ -112,22 +112,9 @@ export const tursoApiTokenSecret = new cloudflare.SecretsStoreSecret(
     accountId: config.accountID,
     storeId: secretsStore.id,
     name: 'TURSO_API_TOKEN',
-    comment: 'Turso Platform API token for api.turso.tech',
+    comment: 'Group-scoped Turso Admin API token for the totto2727-ai group',
     scopes: ['workers'],
     value: authProxySecretsConfig.requireSecret('tursoApiToken'),
-  },
-  { protect: true },
-)
-
-export const tursoDbAuthTokenSecret = new cloudflare.SecretsStoreSecret(
-  config.resourceName('secret-turso-db-auth-token'),
-  {
-    accountId: config.accountID,
-    storeId: secretsStore.id,
-    name: 'TURSO_DB_AUTH_TOKEN',
-    comment: 'Turso database HTTP auth token for *.turso.io',
-    scopes: ['workers'],
-    value: authProxySecretsConfig.requireSecret('tursoDbAuthToken'),
   },
   { protect: true },
 )
