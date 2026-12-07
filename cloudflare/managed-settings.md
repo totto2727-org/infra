@@ -18,6 +18,7 @@ Resources have individual declarations, and account and Zone identifiers come fr
 | `src/notifications.ts`                                                                                 | Web Analytics email notification                                                                 |
 | `src/zone-settings.ts`                                                                                 | Editable Zone settings, DNSSEC, URL normalization, cache, bots, managed headers and TLS settings |
 | `src/zero-trust.ts`                                                                                    | Gateway logging                                                                                  |
+| `src/zero-trust-gateway-auth-proxy.ts`                                                                 | Gateway `Do Not Inspect` and `Forward` HTTP policies for the `auth-proxy` Worker                 |
 | `src/zero-trust-settings.ts`                                                                           | Organization, shared Gateway, DNS location, WARP, connectivity, DLP and identity settings        |
 | `src/web-analytics.ts`                                                                                 | Zone-wide Web Analytics site                                                                     |
 
@@ -25,36 +26,37 @@ Native API list inputs, such as policy matchers and split-tunnel networks, remai
 Resources themselves are not created from configuration arrays or factories.
 Email Routing owns MX, DKIM and SPF records; only the independent DMARC record is declared as a `DnsRecord`.
 
-| Reference                                                    | Handling                                                |
-| ------------------------------------------------------------ | ------------------------------------------------------- |
-| IAM permission/resource groups                               | Native data sources, exact names, unique match required |
-| Missing/ambiguous IAM names or retrieval limit reached       | Stop; no fallback ID                                    |
-| Existing imports and centralized Zone identity               | Keep bootstrap identifiers                              |
-| Gateway certificate, DNS allocation and DMARC report address | Keep service-issued values without a stable name        |
+| Reference                                                    | Handling                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------- |
+| IAM permission/resource groups                               | Native data sources, exact names, unique match required    |
+| Missing/ambiguous IAM names or retrieval limit reached       | Stop; no fallback ID                                       |
+| `auth-proxy` Worker ID for Gateway `Forward`                 | Native `getWorker` lookup by hardcoded name (`auth-proxy`) |
+| Existing imports and centralized Zone identity               | Keep bootstrap identifiers                                 |
+| Gateway certificate, DNS allocation and DMARC report address | Keep service-issued values without a stable name           |
 
 ## Not managed
 
-| Setting                                                                        | Reason                 |
-| ------------------------------------------------------------------------------ | ---------------------- |
-| AI Gateway BYOK and Custom Provider                                            | Pulumiで管理不可       |
-| Budget notification threshold                                                  | Pulumiで管理不可       |
-| Page Shield enablement                                                         | Pulumiで管理不可       |
-| Organization trust, posture caching and end-user app creation controls         | Pulumiで管理不可       |
-| DNS location DNS64 and anonymized logging                                      | Pulumiで管理不可       |
-| WARP advanced controls and global disconnect                                   | Pulumiで管理不可       |
-| DLP validation timeout and SCIM group-member deprovisioning                    | Pulumiで管理不可       |
-| Automatic SSL mode controller                                                  | Pulumiで管理不可       |
-| Registrar renewal settings                                                     | Pulumiで管理不可       |
-| Existing Web Analytics all-host rule                                           | 既存IDの取り込み非対応 |
-| Worker bindings, custom domains, Pages sites and CNAMEs                        | 他アプリ管理           |
-| Worker DNS, Email Routing mail DNS and service-issued TLS/Gateway certificates | 自動生成               |
-| Account/Zone SOA defaults                                                      | カスタム変更契約なし   |
-| Cloudflare-managed ruleset catalogs and predefined network objects             | Cloudflare管理         |
-| Root redirect, origin and transform ruleset bodies                             | 設定内容未取得         |
-| Unavailable product configuration                                              | 未使用・調査制限       |
-| `openshell.totto2727.dev` and unused Tunnels                                   | 削除候補               |
+| Setting                                                                        | Reason                            |
+| ------------------------------------------------------------------------------ | --------------------------------- |
+| AI Gateway BYOK and Custom Provider                                            | Unsupported by Pulumi provider    |
+| Budget notification threshold                                                  | Unsupported by Pulumi provider    |
+| Page Shield enablement                                                         | Unsupported by Pulumi provider    |
+| Organization trust, posture caching and end-user app creation controls         | Unsupported by Pulumi provider    |
+| DNS location DNS64 and anonymized logging                                      | Unsupported by Pulumi provider    |
+| WARP advanced controls and global disconnect                                   | Unsupported by Pulumi provider    |
+| DLP validation timeout and SCIM group-member deprovisioning                    | Unsupported by Pulumi provider    |
+| Automatic SSL mode controller                                                  | Unsupported by Pulumi provider    |
+| Registrar renewal settings                                                     | Unsupported by Pulumi provider    |
+| Existing Web Analytics all-host rule                                           | Existing ID import unsupported    |
+| Worker bindings, custom domains, Pages sites and CNAMEs                        | Managed by other applications     |
+| Worker DNS, Email Routing mail DNS and service-issued TLS/Gateway certificates | Auto-generated                    |
+| Account/Zone SOA defaults                                                      | No custom change contract         |
+| Cloudflare-managed ruleset catalogs and predefined network objects             | Managed by Cloudflare             |
+| Root redirect, origin and transform ruleset bodies                             | Configuration contents unverified |
+| Unavailable product configuration                                              | Unused or inspection-restricted   |
+| `openshell.totto2727.dev` and unused Tunnels                                   | Deletion candidate                |
 
-「Pulumiで管理不可」は、使用中のCloudflare provider `6.23.3`で表現できない項目です。
+"Unsupported by Pulumi provider" means settings that cannot be represented by the installed Cloudflare provider `6.24.0`.
 Unknown ruleset contents are not replaced with inferred empty rules.
 URL normalization owns its backing rules, and automatic SSL management owns the current SSL mode.
 Deletion candidates are excluded from adoption, not deleted by this program.

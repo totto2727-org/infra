@@ -15,6 +15,8 @@ beforeAll(async () => {
             return { results: [{ name: 'Super Administrator - All Privileges', id: 'program-permission-group' }] }
           case 'cloudflare:index/getResourceGroups:getResourceGroups':
             return { results: [{ name: 'com.cloudflare.api.account.test-account', id: 'program-resource-group' }] }
+          case 'cloudflare:index/getWorker:getWorker':
+            return { id: '0123456789abcdef0123456789abcdef', name: 'auth-proxy' }
           default:
             throw new Error(`Unexpected provider invocation: ${args.token}`)
         }
@@ -45,6 +47,7 @@ beforeAll(async () => {
       assets: await import('./shared-assets.ts'),
       analytics: await import('./web-analytics.ts'),
       zeroTrust: await import('./zero-trust.ts'),
+      zeroTrustGatewayAuthProxy: await import('./zero-trust-gateway-auth-proxy.ts'),
       zeroTrustSettings: await import('./zero-trust-settings.ts'),
       zoneSettings: await import('./zone-settings.ts'),
       applications: await import('./access-application.ts'),
@@ -57,7 +60,7 @@ afterAll(() => vi.unstubAllEnvs())
 
 describe('Cloudflare program ownership', () => {
   test('registers native protected resources with unique identities', () => {
-    expect(resources).toHaveLength(77)
+    expect(resources).toHaveLength(79)
     expect([...entrypointNames].sort()).toEqual([...options.keys()].sort())
     expect(new Set(resources.map(({ type, name }) => `${type}/${name}`)).size).toBe(resources.length)
     expect(options.size).toBe(resources.length)

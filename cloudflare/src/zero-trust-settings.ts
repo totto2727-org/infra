@@ -30,13 +30,14 @@ export const zeroTrustOrganization = new cloudflare.ZeroTrustOrganization(
 )
 
 // Preserve the active certificate binding without adopting its certificate lifecycle.
+// TLS decryption is enabled globally and scoped to the auth-proxy domains by the Do Not Inspect policy.
 // Null Gateway blocks have no native null input and are intentionally not synthesized.
 export const gatewaySettings = new cloudflare.ZeroTrustGatewaySettings(
   config.resourceName('gateway-settings'),
   {
     accountId: config.accountID,
     settings: {
-      tlsDecrypt: { enabled: false },
+      tlsDecrypt: { enabled: true },
       extendedEmailMatching: { enabled: false },
       certificate: { id: 'aab62902-08c8-4a06-aee7-fea2b805c45c' },
     },
@@ -174,9 +175,9 @@ export const deviceSettings = new cloudflare.ZeroTrustDeviceSettings(
   config.resourceName('device-settings'),
   {
     accountId: config.accountID,
-    gatewayProxyEnabled: false,
+    gatewayProxyEnabled: true,
     gatewayUdpProxyEnabled: false,
-    rootCertificateInstallationEnabled: false,
+    rootCertificateInstallationEnabled: true,
     disableForTime: 0,
     useZtVirtualIp: false,
   },

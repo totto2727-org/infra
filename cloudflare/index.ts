@@ -9,6 +9,7 @@ import './src/identity-provider.ts'
 import './src/notifications.ts'
 import './src/shared-assets.ts'
 import './src/web-analytics.ts'
+import './src/zero-trust-gateway-auth-proxy.ts'
 import './src/zero-trust-settings.ts'
 import './src/zero-trust.ts'
 import './src/zone-settings.ts'
@@ -22,3 +23,4 @@ export {
   projektorAccessDomain,
 } from './src/access-application.ts'
 export { aiGatewayBaseUrl, aiGatewayId } from './src/ai-gateway.ts'
+export { authProxyWorkerId } from './src/zero-trust-gateway-auth-proxy.ts'

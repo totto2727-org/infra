@@ -15,6 +15,8 @@ Cloudflare Console → **My Profile → API Tokens → Create Token → Custom t
 | Account | Access: Organizations, Identity Providers, and Groups | Edit  |
 | Account | Access: Apps and Policies                             | Edit  |
 | Account | AI Gateway                                            | Edit  |
+| Account | Zero Trust                                            | Edit  |
+| Account | Workers Scripts                                       | Read  |
 
 These permissions cover the existing Access and AI Gateway resources.
 Adoption also needs read access to the declared membership, account and DNS settings, Images variant, notifications, Zero Trust settings, Web Analytics site, DNS records, Email Routing settings and Zone settings.
@@ -42,6 +44,9 @@ values:
   pulumiConfig:
     cloudflare:apiToken: ${cloudflare.CLOUDFLARE_API_TOKEN}
 ```
+
+Deploy the `auth-proxy` Worker before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorker` can resolve its ID.
+Service credentials for `auth-proxy` are managed as Worker secrets on the `auth-proxy` Worker itself, not in this stack.
 
 ## 3. Deploy
 
