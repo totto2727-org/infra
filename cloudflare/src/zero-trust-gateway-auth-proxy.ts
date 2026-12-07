@@ -2,6 +2,21 @@ import * as cloudflare from '@pulumi/cloudflare'
 
 import * as config from './config.ts'
 
+const authProxyHosts = [
+  'github.com',
+  'api.github.com',
+  'uploads.github.com',
+  'api.cloudflare.com',
+  'context7.com',
+  'mcp.context7.com',
+  'api.monid.ai',
+  'projektor-api.totto2727.dev',
+  'api.turso.tech',
+] as const
+
+const authProxyHostSet = authProxyHosts.map((host) => `"${host}"`).join(' ')
+const tursoHostRegex = '^.+\\\\.turso\\\\.io$'
+
 const authProxyWorker = cloudflare.getWorkerOutput({
   accountId: config.accountID,
   workerId: 'auth-proxy',
@@ -21,8 +36,7 @@ export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewa
     enabled: true,
     filters: ['http'],
     precedence: 10,
-    traffic:
-      'http.request.host not in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "api.turso.tech"} and not (http.request.host matches "^.+\\\\.turso\\\\.io$")',
+    traffic: `http.request.host not in {${authProxyHostSet}} and not (http.request.host matches "${tursoHostRegex}")`,
   },
   { protect: true },
 )
@@ -39,8 +53,7 @@ export const gatewayAuthProxyForwardPolicy = new cloudflare.ZeroTrustGatewayPoli
     enabled: true,
     filters: ['http'],
     precedence: 100,
-    traffic:
-      'http.request.host in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "api.turso.tech"} or http.request.host matches "^.+\\\\.turso\\\\.io$"',
+    traffic: `http.request.host in {${authProxyHostSet}} or http.request.host matches "${tursoHostRegex}"`,
     ruleSettings: {
       forward: {
         workerId: authProxyWorkerId,
