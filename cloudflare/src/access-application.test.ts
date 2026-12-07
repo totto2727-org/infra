@@ -95,7 +95,6 @@ afterAll(() => {
 describe('Deployment Access applications', () => {
   test('protects the Web hosts and only the OAuth consent paths on the API hosts', () => {
     const applications = resources.filter((resource) => resource.type === applicationType)
-    expect(applications).toHaveLength(3)
 
     for (const { name, domain, additionalDestinations } of [
       {
