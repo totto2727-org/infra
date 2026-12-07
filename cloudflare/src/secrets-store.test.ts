@@ -43,7 +43,7 @@ beforeAll(async () => {
     })
     const module = await import('./secrets-store.ts')
     const { promise, resolve } = Promise.withResolvers<readonly [string, string]>()
-    pulumi.all([module.secretsStoreId, module.secretsStoreName]).apply(resolve)
+    pulumi.all([module.authProxySecretsStoreId, module.authProxySecretsStoreName]).apply(resolve)
     const [storeId, storeName] = await promise
     exportedStoreId = storeId
     exportedStoreName = storeName
@@ -53,22 +53,22 @@ beforeAll(async () => {
 
 afterAll(() => vi.unstubAllEnvs())
 
-test('declares the account Secrets Store and exports its identifier and name', () => {
+test('declares the auth-proxy Secrets Store and exports its identifier and name', () => {
   const store = resources.find(({ type }) => type === 'cloudflare:index/secretsStore:SecretsStore')
   expect(store).toEqual(
     expect.objectContaining({
       custom: true,
-      name: 'iac-prod-secrets-store',
+      name: 'iac-prod-auth-proxy-secrets-store',
       type: 'cloudflare:index/secretsStore:SecretsStore',
       inputs: {
         accountId: 'test-account',
-        name: 'default-secrets-store',
+        name: 'auth-proxy-secrets-store',
       },
     }),
   )
-  expect(options.get('iac-prod-secrets-store')).toEqual(expect.objectContaining({ protect: true }))
-  expect(exportedStoreId).toBe('id-iac-prod-secrets-store')
-  expect(exportedStoreName).toBe('default-secrets-store')
+  expect(options.get('iac-prod-auth-proxy-secrets-store')).toEqual(expect.objectContaining({ protect: true }))
+  expect(exportedStoreId).toBe('id-iac-prod-auth-proxy-secrets-store')
+  expect(exportedStoreName).toBe('auth-proxy-secrets-store')
 })
 
 test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulumi secret inputs', () => {
@@ -88,7 +88,7 @@ test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulum
     expect(secret.inputs).toEqual(
       expect.objectContaining({
         accountId: 'test-account',
-        storeId: 'id-iac-prod-secrets-store',
+        storeId: 'id-iac-prod-auth-proxy-secrets-store',
         scopes: ['workers'],
       }),
     )
@@ -97,8 +97,8 @@ test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulum
   }
 })
 
-test('attaches the dedicated cloudflare-default-secrets-store/production ESC environment in Pulumi.production.yaml', () => {
+test('attaches the dedicated cloudflare-auth-proxy-secrets-store/production ESC environment in Pulumi.production.yaml', () => {
   const stackConfig = readFileSync(new URL('../Pulumi.production.yaml', import.meta.url), 'utf8')
   expect(stackConfig).toContain('- cloudflare/production')
-  expect(stackConfig).toContain('- cloudflare-default-secrets-store/production')
+  expect(stackConfig).toContain('- cloudflare-auth-proxy-secrets-store/production')
 })

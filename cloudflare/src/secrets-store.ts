@@ -5,12 +5,12 @@ import * as config from './config.ts'
 
 const authProxySecretsConfig = new pulumi.Config('authProxySecrets')
 
-// Cloudflare Secrets Store allows one store per account.
-export const secretsStore = new cloudflare.SecretsStore(
-  config.resourceName('secrets-store'),
+// Cloudflare Secrets Store for auth-proxy Worker credentials.
+export const authProxySecretsStore = new cloudflare.SecretsStore(
+  config.resourceName('auth-proxy-secrets-store'),
   {
     accountId: config.accountID,
-    name: 'default-secrets-store',
+    name: 'auth-proxy-secrets-store',
   },
   { protect: true },
 )
@@ -19,7 +19,7 @@ export const githubAppIdSecret = new cloudflare.SecretsStoreSecret(
   config.resourceName('secret-github-app-id'),
   {
     accountId: config.accountID,
-    storeId: secretsStore.id,
+    storeId: authProxySecretsStore.id,
     name: 'GITHUB_APP_ID',
     comment: 'GitHub App ID for auth-proxy short-lived installation tokens',
     scopes: ['workers'],
@@ -32,7 +32,7 @@ export const githubAppPrivateKeySecret = new cloudflare.SecretsStoreSecret(
   config.resourceName('secret-github-app-private-key'),
   {
     accountId: config.accountID,
-    storeId: secretsStore.id,
+    storeId: authProxySecretsStore.id,
     name: 'GITHUB_APP_PRIVATE_KEY',
     comment: 'GitHub App private key PEM for auth-proxy',
     scopes: ['workers'],
@@ -45,7 +45,7 @@ export const githubReadAllTokenSecret = new cloudflare.SecretsStoreSecret(
   config.resourceName('secret-github-read-all-token'),
   {
     accountId: config.accountID,
-    storeId: secretsStore.id,
+    storeId: authProxySecretsStore.id,
     name: 'GITHUB_READ_ALL_TOKEN',
     comment: 'totto2727-ai read-only fallback token for GitHub clone/fetch and read queries',
     scopes: ['workers'],
@@ -58,7 +58,7 @@ export const cloudflareBrowserRunTokenSecret = new cloudflare.SecretsStoreSecret
   config.resourceName('secret-cloudflare-browser-run-token'),
   {
     accountId: config.accountID,
-    storeId: secretsStore.id,
+    storeId: authProxySecretsStore.id,
     name: 'CLOUDFLARE_BROWSER_RUN_TOKEN',
     comment: 'Cloudflare API token for Browser Run',
     scopes: ['workers'],
@@ -71,7 +71,7 @@ export const context7ApiKeySecret = new cloudflare.SecretsStoreSecret(
   config.resourceName('secret-context7-api-key'),
   {
     accountId: config.accountID,
-    storeId: secretsStore.id,
+    storeId: authProxySecretsStore.id,
     name: 'CONTEXT7_API_KEY',
     comment: 'Context7 API key for auth-proxy',
     scopes: ['workers'],
@@ -84,7 +84,7 @@ export const monidApiKeySecret = new cloudflare.SecretsStoreSecret(
   config.resourceName('secret-monid-api-key'),
   {
     accountId: config.accountID,
-    storeId: secretsStore.id,
+    storeId: authProxySecretsStore.id,
     name: 'MONID_API_KEY',
     comment: 'Monid API key for auth-proxy',
     scopes: ['workers'],
@@ -97,7 +97,7 @@ export const projektorApiTokenSecret = new cloudflare.SecretsStoreSecret(
   config.resourceName('secret-projektor-api-token'),
   {
     accountId: config.accountID,
-    storeId: secretsStore.id,
+    storeId: authProxySecretsStore.id,
     name: 'PROJEKTOR_API_TOKEN',
     comment: 'Projektor API token for auth-proxy',
     scopes: ['workers'],
@@ -110,7 +110,7 @@ export const tursoApiTokenSecret = new cloudflare.SecretsStoreSecret(
   config.resourceName('secret-turso-api-token'),
   {
     accountId: config.accountID,
-    storeId: secretsStore.id,
+    storeId: authProxySecretsStore.id,
     name: 'TURSO_API_TOKEN',
     comment: 'Group-scoped Turso Admin API token for the totto2727-ai group',
     scopes: ['workers'],
@@ -119,5 +119,5 @@ export const tursoApiTokenSecret = new cloudflare.SecretsStoreSecret(
   { protect: true },
 )
 
-export const secretsStoreId = secretsStore.id
-export const secretsStoreName = secretsStore.name
+export const authProxySecretsStoreId = authProxySecretsStore.id
+export const authProxySecretsStoreName = authProxySecretsStore.name

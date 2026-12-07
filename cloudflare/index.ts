@@ -24,5 +24,5 @@ export {
   projektorAccessDomain,
 } from './src/access-application.ts'
 export { aiGatewayBaseUrl, aiGatewayId } from './src/ai-gateway.ts'
-export { secretsStoreId, secretsStoreName } from './src/secrets-store.ts'
+export { authProxySecretsStoreId, authProxySecretsStoreName } from './src/secrets-store.ts'
 export { authProxyWorkerId } from './src/zero-trust-gateway-auth-proxy.ts'

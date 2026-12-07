@@ -46,9 +46,9 @@ values:
     cloudflare:apiToken: ${cloudflare.CLOUDFLARE_API_TOKEN}
 ```
 
-### cloudflare-default-secrets-store/production
+### cloudflare-auth-proxy-secrets-store/production
 
-Pulumi Console → **ESC → `cloudflare-default-secrets-store/production`**: keep Cloudflare Secrets Store values isolated from `cloudflare/production` in this dedicated ESC environment (attached alongside `cloudflare/production` in `cloudflare/Pulumi.production.yaml`).
+Pulumi Console → **ESC → `cloudflare-auth-proxy-secrets-store/production`**: keep `auth-proxy` Cloudflare Secrets Store values isolated from `cloudflare/production` in this dedicated ESC environment (attached alongside `cloudflare/production` in `cloudflare/Pulumi.production.yaml`).
 
 ```yaml
 values:
@@ -81,7 +81,7 @@ values:
 ```
 
 Deploy the `auth-proxy` Worker before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorker` can resolve its ID.
-If `default-secrets-store` already exists on the account, import it with `pulumi import cloudflare:index/secretsStore:SecretsStore iac-prod-secrets-store '<account_id>/<store_id>'` before applying.
+If `auth-proxy-secrets-store` already exists on the account, import it with `pulumi import cloudflare:index/secretsStore:SecretsStore iac-prod-auth-proxy-secrets-store '<account_id>/<store_id>'` before applying.
 
 ## 3. Deploy
 
