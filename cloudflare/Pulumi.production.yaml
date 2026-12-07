@@ -1,3 +1,2 @@
 environment:
   - cloudflare/production
-  - cloudflare-auth-proxy-secrets-store/production

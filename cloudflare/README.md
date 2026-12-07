@@ -16,7 +16,6 @@ Cloudflare Console → **My Profile → API Tokens → Create Token → Custom t
 | Account | Access: Apps and Policies                             | Edit  |
 | Account | AI Gateway                                            | Edit  |
 | Account | Zero Trust                                            | Edit  |
-| Account | Secrets Store                                         | Edit  |
 | Account | Workers Scripts                                       | Read  |
 
 These permissions cover the existing Access and AI Gateway resources.
@@ -46,42 +45,8 @@ values:
     cloudflare:apiToken: ${cloudflare.CLOUDFLARE_API_TOKEN}
 ```
 
-### cloudflare-auth-proxy-secrets-store/production
-
-Pulumi Console → **ESC → `cloudflare-auth-proxy-secrets-store/production`**: keep `auth-proxy` Cloudflare Secrets Store values isolated from `cloudflare/production` in this dedicated ESC environment (attached alongside `cloudflare/production` in `cloudflare/Pulumi.production.yaml`).
-
-```yaml
-values:
-  authProxySecrets:
-    githubAppId:
-      fn::secret: dummy-github-app-id
-    githubAppPrivateKey:
-      fn::secret: dummy-github-app-private-key
-    githubReadAllToken:
-      fn::secret: dummy-github-read-all-token
-    cloudflareBrowserRunToken:
-      fn::secret: dummy-cloudflare-browser-run-token
-    context7ApiKey:
-      fn::secret: dummy-context7-api-key
-    monidApiKey:
-      fn::secret: dummy-monid-api-key
-    projektorApiToken:
-      fn::secret: dummy-projektor-api-token
-    tursoApiToken:
-      fn::secret: dummy-turso-api-token
-  pulumiConfig:
-    authProxySecrets:githubAppId: ${authProxySecrets.githubAppId}
-    authProxySecrets:githubAppPrivateKey: ${authProxySecrets.githubAppPrivateKey}
-    authProxySecrets:githubReadAllToken: ${authProxySecrets.githubReadAllToken}
-    authProxySecrets:cloudflareBrowserRunToken: ${authProxySecrets.cloudflareBrowserRunToken}
-    authProxySecrets:context7ApiKey: ${authProxySecrets.context7ApiKey}
-    authProxySecrets:monidApiKey: ${authProxySecrets.monidApiKey}
-    authProxySecrets:projektorApiToken: ${authProxySecrets.projektorApiToken}
-    authProxySecrets:tursoApiToken: ${authProxySecrets.tursoApiToken}
-```
-
 Deploy the `auth-proxy` Worker before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorker` can resolve its ID.
-If `auth-proxy-secrets-store` already exists on the account, import it with `pulumi import cloudflare:index/secretsStore:SecretsStore iac-prod-auth-proxy-secrets-store '<account_id>/<store_id>'` before applying.
+Service credentials for `auth-proxy` are managed as Worker secrets on the `auth-proxy` Worker itself, not in this stack.
 
 ## 3. Deploy
 

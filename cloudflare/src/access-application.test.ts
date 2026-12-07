@@ -44,17 +44,7 @@ const mocks: pulumi.runtime.Mocks = {
 
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
-  const secretConfig = {
-    'authProxySecrets:githubAppId': 'test-github-app-id',
-    'authProxySecrets:githubAppPrivateKey': 'test-github-app-private-key',
-    'authProxySecrets:githubReadAllToken': 'test-github-read-all-token',
-    'authProxySecrets:cloudflareBrowserRunToken': 'test-cloudflare-browser-run-token',
-    'authProxySecrets:context7ApiKey': 'test-context7-api-key',
-    'authProxySecrets:monidApiKey': 'test-monid-api-key',
-    'authProxySecrets:projektorApiToken': 'test-projektor-api-token',
-    'authProxySecrets:tursoApiToken': 'test-turso-api-token',
-  }
-  pulumi.runtime.setAllConfig(secretConfig, Object.keys(secretConfig))
+  pulumi.runtime.setAllConfig({})
   await pulumi.runtime.setMocks(mocks, 'cloudflare', 'production')
 
   await pulumi.runtime.runInPulumiStack(async () => {

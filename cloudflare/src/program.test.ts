@@ -30,17 +30,6 @@ beforeAll(async () => {
     'cloudflare',
     'production',
   )
-  const secretConfig = {
-    'authProxySecrets:githubAppId': 'test-github-app-id',
-    'authProxySecrets:githubAppPrivateKey': 'test-github-app-private-key',
-    'authProxySecrets:githubReadAllToken': 'test-github-read-all-token',
-    'authProxySecrets:cloudflareBrowserRunToken': 'test-cloudflare-browser-run-token',
-    'authProxySecrets:context7ApiKey': 'test-context7-api-key',
-    'authProxySecrets:monidApiKey': 'test-monid-api-key',
-    'authProxySecrets:projektorApiToken': 'test-projektor-api-token',
-    'authProxySecrets:tursoApiToken': 'test-turso-api-token',
-  }
-  pulumi.runtime.setAllConfig(secretConfig, Object.keys(secretConfig))
   await pulumi.runtime.runInPulumiStack(async () => {
     pulumi.runtime.registerStackTransformation((args) => {
       if (args.type.startsWith('cloudflare:')) options.set(args.name, args.opts)
@@ -55,7 +44,6 @@ beforeAll(async () => {
       dnsSettings: await import('./dns-settings.ts'),
       email: await import('./email-routing.ts'),
       notifications: await import('./notifications.ts'),
-      secretsStore: await import('./secrets-store.ts'),
       assets: await import('./shared-assets.ts'),
       analytics: await import('./web-analytics.ts'),
       zeroTrust: await import('./zero-trust.ts'),
@@ -72,7 +60,7 @@ afterAll(() => vi.unstubAllEnvs())
 
 describe('Cloudflare program ownership', () => {
   test('registers native protected resources with unique identities', () => {
-    expect(resources).toHaveLength(88)
+    expect(resources).toHaveLength(79)
     expect([...entrypointNames].sort()).toEqual([...options.keys()].sort())
     expect(new Set(resources.map(({ type, name }) => `${type}/${name}`)).size).toBe(resources.length)
     expect(options.size).toBe(resources.length)

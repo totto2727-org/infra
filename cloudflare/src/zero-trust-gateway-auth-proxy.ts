@@ -42,7 +42,7 @@ export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewa
 )
 
 // Forward decrypted HTTPS traffic for the six target services to the auth-proxy Worker,
-// which injects credentials from Cloudflare Secrets Store and enforces service-specific policies.
+// which injects credentials from its Worker secrets and enforces service-specific policies.
 export const gatewayAuthProxyForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
   config.resourceName('gateway-auth-proxy-forward'),
   {
