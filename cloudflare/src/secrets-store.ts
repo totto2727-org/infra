@@ -28,19 +28,6 @@ export const githubAppIdSecret = new cloudflare.SecretsStoreSecret(
   { protect: true },
 )
 
-export const githubAppInstallationIdSecret = new cloudflare.SecretsStoreSecret(
-  config.resourceName('secret-github-app-installation-id'),
-  {
-    accountId: config.accountID,
-    storeId: secretsStore.id,
-    name: 'GITHUB_APP_INSTALLATION_ID',
-    comment: 'GitHub App installation ID for auth-proxy',
-    scopes: ['workers'],
-    value: authProxySecretsConfig.requireSecret('githubAppInstallationId'),
-  },
-  { protect: true },
-)
-
 export const githubAppPrivateKeySecret = new cloudflare.SecretsStoreSecret(
   config.resourceName('secret-github-app-private-key'),
   {

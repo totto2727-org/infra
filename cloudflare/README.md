@@ -55,8 +55,6 @@ values:
   authProxySecrets:
     githubAppId:
       fn::secret: dummy-github-app-id
-    githubAppInstallationId:
-      fn::secret: dummy-github-app-installation-id
     githubAppPrivateKey:
       fn::secret: dummy-github-app-private-key
     githubReadAllToken:
@@ -75,7 +73,6 @@ values:
       fn::secret: dummy-turso-db-auth-token
   pulumiConfig:
     authProxySecrets:githubAppId: ${authProxySecrets.githubAppId}
-    authProxySecrets:githubAppInstallationId: ${authProxySecrets.githubAppInstallationId}
     authProxySecrets:githubAppPrivateKey: ${authProxySecrets.githubAppPrivateKey}
     authProxySecrets:githubReadAllToken: ${authProxySecrets.githubReadAllToken}
     authProxySecrets:cloudflareBrowserRunToken: ${authProxySecrets.cloudflareBrowserRunToken}

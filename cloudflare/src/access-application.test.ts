@@ -46,7 +46,6 @@ beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
   const secretConfig = {
     'authProxySecrets:githubAppId': 'test-github-app-id',
-    'authProxySecrets:githubAppInstallationId': 'test-github-app-installation-id',
     'authProxySecrets:githubAppPrivateKey': 'test-github-app-private-key',
     'authProxySecrets:githubReadAllToken': 'test-github-read-all-token',
     'authProxySecrets:cloudflareBrowserRunToken': 'test-cloudflare-browser-run-token',

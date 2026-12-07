@@ -32,7 +32,6 @@ beforeAll(async () => {
   )
   const secretConfig = {
     'authProxySecrets:githubAppId': 'test-github-app-id',
-    'authProxySecrets:githubAppInstallationId': 'test-github-app-installation-id',
     'authProxySecrets:githubAppPrivateKey': 'test-github-app-private-key',
     'authProxySecrets:githubReadAllToken': 'test-github-read-all-token',
     'authProxySecrets:cloudflareBrowserRunToken': 'test-cloudflare-browser-run-token',
@@ -74,7 +73,7 @@ afterAll(() => vi.unstubAllEnvs())
 
 describe('Cloudflare program ownership', () => {
   test('registers native protected resources with unique identities', () => {
-    expect(resources).toHaveLength(90)
+    expect(resources).toHaveLength(89)
     expect([...entrypointNames].sort()).toEqual([...options.keys()].sort())
     expect(new Set(resources.map(({ type, name }) => `${type}/${name}`)).size).toBe(resources.length)
     expect(options.size).toBe(resources.length)

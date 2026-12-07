@@ -10,7 +10,6 @@ let exportedStoreName: string | undefined
 
 const secretConfig = {
   'authProxySecrets:githubAppId': 'test-github-app-id',
-  'authProxySecrets:githubAppInstallationId': 'test-github-app-installation-id',
   'authProxySecrets:githubAppPrivateKey': 'test-github-app-private-key',
   'authProxySecrets:githubReadAllToken': 'test-github-read-all-token',
   'authProxySecrets:cloudflareBrowserRunToken': 'test-cloudflare-browser-run-token',
@@ -75,10 +74,9 @@ test('declares the account Secrets Store and exports its identifier and name', (
 
 test('declares all auth-proxy Secrets Store secrets scoped to workers with Pulumi secret inputs', () => {
   const secrets = resources.filter(({ type }) => type === 'cloudflare:index/secretsStoreSecret:SecretsStoreSecret')
-  expect(secrets).toHaveLength(10)
+  expect(secrets).toHaveLength(9)
   expect(secrets.map(({ inputs }) => inputs['name'])).toEqual([
     'GITHUB_APP_ID',
-    'GITHUB_APP_INSTALLATION_ID',
     'GITHUB_APP_PRIVATE_KEY',
     'GITHUB_READ_ALL_TOKEN',
     'CLOUDFLARE_BROWSER_RUN_TOKEN',
