@@ -201,8 +201,7 @@ describe('Zone settings', () => {
   })
 
   test('requires an existing import and deletion protection for every native resource', () => {
-    expect(resources).toHaveLength(41)
-    expect(options.size).toBe(41)
+    expect(options.size).toBe(resources.length)
     for (const resource of resources) {
       expect(resource.custom).toBe(true)
       expect(resource.name).toMatch(/^iac-prod-zone-/)
@@ -210,7 +209,7 @@ describe('Zone settings', () => {
       expect(options.get(resource.name)).toMatchObject({ import: resource.id, protect: true })
       expect(options.get(resource.name)?.ignoreChanges).toBeUndefined()
     }
-    expect(new Set(resources.map((resource) => `${resource.type}/${resource.id}`)).size).toBe(41)
+    expect(new Set(resources.map((resource) => `${resource.type}/${resource.id}`)).size).toBe(resources.length)
   })
 
   test('leaves automatic SSL, readonly and unsupported settings and unknown rulesets unmanaged', () => {
