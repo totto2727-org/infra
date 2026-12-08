@@ -29,6 +29,8 @@ export const repositorySettings: Omit<github.RepositoryArgs, 'name'> = {
   webCommitSignoffRequired: true,
 }
 
+export const defaultRequiredChecks = ['check', 'verify'] as const
+
 export const defaultBranchRules = (requiredChecks: readonly string[]): github.types.input.RepositoryRulesetRules => ({
   deletion: true,
   nonFastForward: true,

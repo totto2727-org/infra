@@ -1,13 +1,13 @@
 import * as github from '@pulumi/github'
 import type * as pulumi from '@pulumi/pulumi'
 
-import { defaultBranchRules, repositorySettings } from './policy.ts'
+import { defaultBranchRules, defaultRequiredChecks, repositorySettings } from './policy.ts'
 
 export const createRepositoryFactory = (owner: string, provider: github.Provider) => {
   return (
     name: string,
     settings: github.RepositoryArgs = {},
-    requiredChecks: readonly string[] = ['check'],
+    requiredChecks: readonly string[] = defaultRequiredChecks,
     adoption: Pick<pulumi.CustomResourceOptions, 'import'> = {},
   ) => {
     const repository = new github.Repository(
