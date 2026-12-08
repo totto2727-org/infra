@@ -39,6 +39,7 @@ beforeAll(async () => {
 
 test.each([
   { repository: 'alchemy-workerd', contexts: ['check'] },
+  { repository: 'auth-proxy', contexts: ['check'] },
   { repository: 'projektor', contexts: ['check'] },
   { repository: 'mbtlint', contexts: ['check'] },
   { repository: 'mdts', contexts: ['check'] },
@@ -77,6 +78,14 @@ test('adopts the existing public alchemy-workerd repository', () => {
   expect(repository).toMatchObject({
     id: 'alchemy-workerd',
     inputs: { name: 'alchemy-workerd', visibility: 'public', hasIssues: true },
+  })
+})
+
+test('adopts the existing public auth-proxy repository', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-auth-proxy')
+  expect(repository).toMatchObject({
+    id: 'auth-proxy',
+    inputs: { name: 'auth-proxy', visibility: 'public', hasIssues: true },
   })
 })
 

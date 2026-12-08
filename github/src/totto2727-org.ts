@@ -51,6 +51,15 @@ export const opencodeSdk = createRepository('opencode-sdk', {
 export const atlasToKysely = createRepository('atlas-to-kysely', {
   description: 'Generate Kysely type definitions from Atlas schemas',
 })
+export const authProxy = createRepository(
+  'auth-proxy',
+  {
+    description: 'Zero-secret authentication proxy middleware on Cloudflare Workers with Effect HTTP and Alchemy',
+    visibility: 'public',
+  },
+  ['check'],
+  { import: 'auth-proxy' },
+)
 export const cPlugin = createRepository('c-plugin', {
   description: 'A MoonBit CLI for managing agent plugins',
   template: template('template-moonbit-simple'),
