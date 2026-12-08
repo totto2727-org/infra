@@ -214,7 +214,7 @@ export const exampleFromTemplate = createRepository('example-from-template', {
 
 Set `isTemplate: true` only when the resulting repository must itself be available as a template.
 The `template` setting selects a source. It does not mark the resulting repository as a template.
-The third factory argument selects required CI contexts and defaults to `['check']`.
+The third factory argument selects required CI contexts and defaults to `['check', 'verify']`.
 Use the actual workflow check names. Use `[]` only when the repository has no applicable CI check.
 
 For an existing repository, set the fourth factory argument to `{ import: '<existing-name>' }` to adopt it during the reviewed update rather than create a duplicate.

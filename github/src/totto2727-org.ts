@@ -1,3 +1,4 @@
+import { defaultRequiredChecks } from './policy.ts'
 import { createRepositoryFactory } from './repository.ts'
 import { orgProvider } from './totto2727-org-provider.ts'
 
@@ -10,7 +11,7 @@ export const alchemyWorkerd = createRepository(
     hasIssues: true,
     visibility: 'public',
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'alchemy-workerd' },
 )
 
@@ -57,7 +58,7 @@ export const authProxy = createRepository(
     description: 'Zero-secret authentication proxy middleware on Cloudflare Workers with Effect HTTP and Alchemy',
     visibility: 'public',
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'auth-proxy' },
 )
 export const cPlugin = createRepository('c-plugin', {
@@ -89,7 +90,7 @@ export const mbtlint = createRepository(
     template: template('template-moonbit-simple'),
     visibility: 'public',
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'mbtlint' },
 )
 export const mdts = createRepository('mdts', { description: 'Application repository for the mdts project' })
@@ -127,7 +128,7 @@ export const reylo = createRepository(
     sourceOwner: 'colinhacks',
     sourceRepo: 'reylo',
   },
-  ['SQLite and HCL on ubuntu-latest', 'SQLite and HCL on windows-latest'],
+  ['SQLite and HCL on ubuntu-latest', 'SQLite and HCL on windows-latest', 'verify'],
 )
 export const syntreeMbt = createRepository(
   'syntree.mbt',
@@ -138,7 +139,7 @@ export const syntreeMbt = createRepository(
     sourceOwner: 'mizchi',
     sourceRepo: 'syntree.mbt',
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'syntree.mbt' },
 )
 export const tuiMbt = createRepository(
@@ -150,7 +151,7 @@ export const tuiMbt = createRepository(
     sourceOwner: 'mizchi',
     sourceRepo: 'tui.mbt',
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'tui.mbt' },
 )
 export const admiral = createRepository('admiral', {
@@ -169,7 +170,7 @@ export const llm = createRepository(
     sourceOwner: 'mizchi',
     sourceRepo: 'llm',
   },
-  ['test'],
+  ['test', 'verify'],
   { import: 'llm' },
 )
 export const llmProfiles = createRepository('llm-profiles', {
@@ -193,7 +194,7 @@ export const decisionKit = createRepository(
     template: template('template-vite-plus-lib'),
     visibility: 'public',
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'decision-kit' },
 )
 export const effront = createRepository('effront', {
@@ -210,7 +211,7 @@ export const effectHttp = createRepository(
     description: 'Small HTTP negotiation, caching, and security utilities for Effect, inspired by Hono',
     template: template('template-vite-plus-lib'),
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'effect-http' },
 )
 export const effectIdentify = createRepository(
@@ -219,7 +220,7 @@ export const effectIdentify = createRepository(
     description: 'Minimal user-defined and prefixed UUIDv4 identifiers for Effect',
     template: template('template-vite-plus-lib'),
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'effect-identify' },
 )
 export const effectUiPlugins = createRepository(
@@ -229,7 +230,7 @@ export const effectUiPlugins = createRepository(
     template: template('template-vite-plus-lib'),
     visibility: 'public',
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'effect-ui-plugins' },
 )
 export const e2e = createRepository('e2e', {
@@ -240,7 +241,7 @@ export const geo = createRepository(
   {
     description: 'A MoonBit port of georust/geo with 2D geometry algorithms, robust predicates, and R-tree indexing',
   },
-  ['test'],
+  ['test', 'verify'],
 )
 export const gitignorePatterns = createRepository('gitignore-patterns', {
   description: 'Generate Vite+ formatter and linter ignore patterns from Gitignore rules',
@@ -255,7 +256,7 @@ export const model = createRepository(
     template: template('template-moonbit-simple'),
     visibility: 'public',
   },
-  ['check'],
+  defaultRequiredChecks,
   { import: 'model' },
 )
 export const workgraph = createRepository('workgraph', {

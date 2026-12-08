@@ -61,7 +61,10 @@ test('adopts only nix for the dotfiles owner with the shared required check', as
       nonFastForward: true,
       pullRequest: {},
       requiredStatusChecks: {
-        requiredChecks: [{ context: 'check', integrationId: 15_368 }],
+        requiredChecks: [
+          { context: 'check', integrationId: 15_368 },
+          { context: 'verify', integrationId: 15_368 },
+        ],
       },
     },
   })

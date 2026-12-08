@@ -38,19 +38,27 @@ beforeAll(async () => {
 })
 
 test.each([
-  { repository: 'alchemy-workerd', contexts: ['check'] },
-  { repository: 'auth-proxy', contexts: ['check'] },
-  { repository: 'projektor', contexts: ['check'] },
-  { repository: 'mbtlint', contexts: ['check'] },
-  { repository: 'mdts', contexts: ['check'] },
-  { repository: 'nix-cache', contexts: ['check'] },
-  { repository: 'decision-kit', contexts: ['check'] },
-  { repository: 'effect-http', contexts: ['check'] },
-  { repository: 'effect-identify', contexts: ['check'] },
-  { repository: 'effect-ui-plugins', contexts: ['check'] },
-  { repository: 'syntree.mbt', contexts: ['check'] },
-  { repository: 'tui.mbt', contexts: ['check'] },
-  { repository: 'llm', contexts: ['test'] },
+  { repository: 'alchemy-workerd', contexts: ['check', 'verify'] },
+  { repository: 'auth-proxy', contexts: ['check', 'verify'] },
+  { repository: 'projektor', contexts: ['check', 'verify'] },
+  { repository: 'mbtlint', contexts: ['check', 'verify'] },
+  { repository: 'mdts', contexts: ['check', 'verify'] },
+  { repository: 'nix-cache', contexts: ['check', 'verify'] },
+  { repository: 'decision-kit', contexts: ['check', 'verify'] },
+  { repository: 'effect-http', contexts: ['check', 'verify'] },
+  { repository: 'effect-identify', contexts: ['check', 'verify'] },
+  { repository: 'effect-ui-plugins', contexts: ['check', 'verify'] },
+  { repository: 'syntree.mbt', contexts: ['check', 'verify'] },
+  { repository: 'tui.mbt', contexts: ['check', 'verify'] },
+  { repository: 'llm', contexts: ['test', 'verify'] },
+  { repository: 'geo', contexts: ['test', 'verify'] },
+  {
+    repository: 'reylo',
+    contexts: ['SQLite and HCL on ubuntu-latest', 'SQLite and HCL on windows-latest', 'verify'],
+  },
+  { repository: 'x', contexts: ['verify'] },
+  { repository: 'open-connector', contexts: ['Lint, Typecheck & Test'] },
+  { repository: 'moonbit-overlay', contexts: ['flake-check'] },
 ])('requires the current $repository CI checks without weakening branch protection', ({ repository, contexts }) => {
   expect(resources.find(({ name }) => name === `default-branch-totto2727-org-${repository}`)?.inputs).toMatchObject({
     conditions: { refName: { excludes: [], includes: ['~DEFAULT_BRANCH'] } },
@@ -123,6 +131,15 @@ test('adopts the public moon-nix fork without requiring a nonexistent CI check',
   expect(ruleset?.inputs.rules).not.toHaveProperty('requiredStatusChecks')
 })
 
+test.each(['workspace', 'cloudflare-os-starter'])(
+  'omits required status checks for %s without GitHub Actions workflows',
+  (name) => {
+    const ruleset = resources.find((resource) => resource.name === `default-branch-totto2727-org-${name}`)
+    expect(ruleset?.inputs).toMatchObject({ enforcement: 'active', rules: { deletion: true, nonFastForward: true } })
+    expect(ruleset?.inputs.rules).not.toHaveProperty('requiredStatusChecks')
+  },
+)
+
 test('tracks the renamed Model repository with its original template and protections', () => {
   const repository = resources.find(({ name }) => name === 'repository-totto2727-org-model')
   expect(repository).toMatchObject({
@@ -145,7 +162,12 @@ test('tracks the renamed Model repository with its original template and protect
     rules: {
       deletion: true,
       nonFastForward: true,
-      requiredStatusChecks: { requiredChecks: [{ context: 'check', integrationId: 15_368 }] },
+      requiredStatusChecks: {
+        requiredChecks: [
+          { context: 'check', integrationId: 15_368 },
+          { context: 'verify', integrationId: 15_368 },
+        ],
+      },
     },
   })
   const alerts = resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-model')
