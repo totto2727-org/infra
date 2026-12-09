@@ -17,6 +17,8 @@ import './src/zone-settings.ts'
 export {
   cloudflareOsAccessAudience,
   cloudflareOsAccessDomain,
+  fatedbAccessAudience,
+  fatedbAccessDomain,
   openConnectorAccessAudience,
   openConnectorAccessDomain,
   projektorAccessAudience,

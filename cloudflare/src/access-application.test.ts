@@ -11,6 +11,8 @@ const resourceOptions = new Map<string, pulumi.CustomResourceOptions>()
 let outputs: {
   cloudflareOsAccessAudience: string
   cloudflareOsAccessDomain: string
+  fatedbAccessAudience: string
+  fatedbAccessDomain: string
   openConnectorAccessAudience: string
   openConnectorAccessDomain: string
   projektorAccessAudience: string
@@ -58,6 +60,8 @@ beforeAll(async () => {
       .all([
         stack.cloudflareOsAccessAudience,
         stack.cloudflareOsAccessDomain,
+        stack.fatedbAccessAudience,
+        stack.fatedbAccessDomain,
         stack.openConnectorAccessAudience,
         stack.openConnectorAccessDomain,
         stack.projektorAccessAudience,
@@ -67,6 +71,8 @@ beforeAll(async () => {
         ([
           cloudflareOsAccessAudience,
           cloudflareOsAccessDomain,
+          fatedbAccessAudience,
+          fatedbAccessDomain,
           openConnectorAccessAudience,
           openConnectorAccessDomain,
           projektorAccessAudience,
@@ -75,6 +81,8 @@ beforeAll(async () => {
           resolve({
             cloudflareOsAccessAudience,
             cloudflareOsAccessDomain,
+            fatedbAccessAudience,
+            fatedbAccessDomain,
             openConnectorAccessAudience,
             openConnectorAccessDomain,
             projektorAccessAudience,
@@ -103,6 +111,7 @@ describe('Deployment Access applications', () => {
         additionalDestinations: ['projektor-api.totto2727.dev/oauth/authorize'],
       },
       { name: 'cloudflare-os', domain: 'cloudflare.totto2727.dev', additionalDestinations: [] },
+      { name: 'fatedb', domain: 'fatedb.totto2727.dev', additionalDestinations: [] },
       {
         name: 'open-connector',
         domain: 'open-connector.totto2727.dev',
@@ -201,6 +210,8 @@ describe('Deployment Access applications', () => {
     expect(outputs).toEqual({
       cloudflareOsAccessAudience: 'aud-iac-prod-cloudflare-os',
       cloudflareOsAccessDomain: 'cloudflare.totto2727.dev',
+      fatedbAccessAudience: 'aud-iac-prod-fatedb',
+      fatedbAccessDomain: 'fatedb.totto2727.dev',
       openConnectorAccessAudience: 'aud-iac-prod-open-connector',
       openConnectorAccessDomain: 'open-connector.totto2727.dev',
       projektorAccessAudience: 'aud-iac-prod-projektor',

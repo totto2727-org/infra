@@ -89,9 +89,29 @@ export const openConnector = new cloudflare.ZeroTrustAccessApplication(
   { protect: true },
 )
 
+export const fatedb = new cloudflare.ZeroTrustAccessApplication(
+  config.resourceName('fatedb'),
+  {
+    accountId: config.accountID,
+    allowedIdps: [passkeys.id],
+    appLauncherVisible: true,
+    autoRedirectToIdentity: false,
+    destinations: [{ type: 'public', uri: 'fatedb.totto2727.dev' }],
+    domain: 'fatedb.totto2727.dev',
+    name: config.resourceName('fatedb'),
+    policies: [{ id: allowPasskeys.id, precedence: 1 }],
+    sessionDuration: '24h',
+    tags: [environmentTag.name, managedByTag.name, pulumiProjectTag.name, pulumiStackTag.name, repositoryTag.name],
+    type: 'self_hosted',
+  },
+  { protect: true },
+)
+
 export const projektorAccessAudience = projektor.aud
 export const projektorAccessDomain = projektor.domain
 export const cloudflareOsAccessAudience = cloudflareOs.aud
 export const cloudflareOsAccessDomain = cloudflareOs.domain
+export const fatedbAccessAudience = fatedb.aud
+export const fatedbAccessDomain = fatedb.domain
 export const openConnectorAccessAudience = openConnector.aud
 export const openConnectorAccessDomain = openConnector.domain
