@@ -1,6 +1,7 @@
 import * as cloudflare from '@pulumi/cloudflare'
 
 import * as group from './access-group.ts'
+import { fatedbOpenConnectorServiceToken } from './access-service-token.ts'
 import * as config from './config.ts'
 
 export const allowPasskeys = new cloudflare.ZeroTrustAccessPolicy(
@@ -11,6 +12,17 @@ export const allowPasskeys = new cloudflare.ZeroTrustAccessPolicy(
     includes: [{ group: { id: group.passkeyUsers.id } }],
     name: config.resourceName('must-authenticate-with-passkeys'),
     sessionDuration: '24h',
+  },
+  { protect: true },
+)
+
+export const allowFatedbOpenConnectorServiceToken = new cloudflare.ZeroTrustAccessPolicy(
+  config.resourceName('allow-fatedb-open-connector-service-token'),
+  {
+    accountId: config.accountID,
+    decision: 'non_identity',
+    includes: [{ serviceToken: { tokenId: fatedbOpenConnectorServiceToken.id } }],
+    name: config.resourceName('allow-fatedb-open-connector-service-token'),
   },
   { protect: true },
 )

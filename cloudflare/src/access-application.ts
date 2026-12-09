@@ -1,6 +1,6 @@
 import * as cloudflare from '@pulumi/cloudflare'
 
-import { allowPasskeys } from './access-policy.ts'
+import { allowFatedbOpenConnectorServiceToken, allowPasskeys } from './access-policy.ts'
 import * as config from './config.ts'
 import { passkeys } from './identity-provider.ts'
 
@@ -99,7 +99,10 @@ export const fatedb = new cloudflare.ZeroTrustAccessApplication(
     destinations: [{ type: 'public', uri: 'fatedb.totto2727.dev' }],
     domain: 'fatedb.totto2727.dev',
     name: config.resourceName('fatedb'),
-    policies: [{ id: allowPasskeys.id, precedence: 1 }],
+    policies: [
+      { id: allowPasskeys.id, precedence: 1 },
+      { id: allowFatedbOpenConnectorServiceToken.id, precedence: 2 },
+    ],
     sessionDuration: '24h',
     tags: [environmentTag.name, managedByTag.name, pulumiProjectTag.name, pulumiStackTag.name, repositoryTag.name],
     type: 'self_hosted',

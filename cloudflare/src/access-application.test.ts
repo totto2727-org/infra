@@ -3,16 +3,20 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vite-plus/test'
 
 const applicationType = 'cloudflare:index/zeroTrustAccessApplication:ZeroTrustAccessApplication'
 const policyType = 'cloudflare:index/zeroTrustAccessPolicy:ZeroTrustAccessPolicy'
+const serviceTokenType = 'cloudflare:index/zeroTrustAccessServiceToken:ZeroTrustAccessServiceToken'
 const tagType = 'cloudflare:index/zeroTrustAccessTag:ZeroTrustAccessTag'
 const identityProviderType = 'cloudflare:index/zeroTrustAccessIdentityProvider:ZeroTrustAccessIdentityProvider'
 const groupType = 'cloudflare:index/zeroTrustAccessGroup:ZeroTrustAccessGroup'
 const resources: pulumi.runtime.MockResourceArgs[] = []
 const resourceOptions = new Map<string, pulumi.CustomResourceOptions>()
+let fatedbServiceTokenSecretOutput: pulumi.Output<string>
 let outputs: {
   cloudflareOsAccessAudience: string
   cloudflareOsAccessDomain: string
   fatedbAccessAudience: string
   fatedbAccessDomain: string
+  fatedbOpenConnectorServiceTokenClientId: string
+  fatedbOpenConnectorServiceTokenClientSecret: string
   openConnectorAccessAudience: string
   openConnectorAccessDomain: string
   projektorAccessAudience: string
@@ -39,7 +43,12 @@ const mocks: pulumi.runtime.Mocks = {
     return {
       id: `id-${args.name}`,
       // oxlint-disable-next-line typescript/no-unsafe-assignment -- Pulumi declares provider mock inputs as any and expects them echoed as state.
-      state: args.type === applicationType ? { ...args.inputs, aud: `aud-${args.name}` } : args.inputs,
+      state:
+        args.type === applicationType
+          ? { ...args.inputs, aud: `aud-${args.name}` }
+          : args.type === serviceTokenType
+            ? { ...args.inputs, clientId: `client-id-${args.name}`, clientSecret: `client-secret-${args.name}` }
+            : args.inputs,
     }
   },
 }
@@ -51,45 +60,35 @@ beforeAll(async () => {
 
   await pulumi.runtime.runInPulumiStack(async () => {
     pulumi.runtime.registerStackTransformation((args) => {
-      if (args.type === applicationType || args.type === tagType) resourceOptions.set(args.name, args.opts)
+      if (
+        args.type === applicationType ||
+        args.type === policyType ||
+        args.type === serviceTokenType ||
+        args.type === tagType
+      ) {
+        resourceOptions.set(args.name, args.opts)
+      }
       return { props: args.props, opts: args.opts }
     })
     const stack = await import('../index.ts')
+    fatedbServiceTokenSecretOutput = stack.fatedbOpenConnectorServiceTokenClientSecret
     const { promise, resolve } = Promise.withResolvers<typeof outputs>()
     pulumi
-      .all([
-        stack.cloudflareOsAccessAudience,
-        stack.cloudflareOsAccessDomain,
-        stack.fatedbAccessAudience,
-        stack.fatedbAccessDomain,
-        stack.openConnectorAccessAudience,
-        stack.openConnectorAccessDomain,
-        stack.projektorAccessAudience,
-        stack.projektorAccessDomain,
-      ])
-      .apply(
-        ([
-          cloudflareOsAccessAudience,
-          cloudflareOsAccessDomain,
-          fatedbAccessAudience,
-          fatedbAccessDomain,
-          openConnectorAccessAudience,
-          openConnectorAccessDomain,
-          projektorAccessAudience,
-          projektorAccessDomain,
-        ]) => {
-          resolve({
-            cloudflareOsAccessAudience,
-            cloudflareOsAccessDomain,
-            fatedbAccessAudience,
-            fatedbAccessDomain,
-            openConnectorAccessAudience,
-            openConnectorAccessDomain,
-            projektorAccessAudience,
-            projektorAccessDomain,
-          })
-        },
-      )
+      .output({
+        cloudflareOsAccessAudience: stack.cloudflareOsAccessAudience,
+        cloudflareOsAccessDomain: stack.cloudflareOsAccessDomain,
+        fatedbAccessAudience: stack.fatedbAccessAudience,
+        fatedbAccessDomain: stack.fatedbAccessDomain,
+        fatedbOpenConnectorServiceTokenClientId: stack.fatedbOpenConnectorServiceTokenClientId,
+        fatedbOpenConnectorServiceTokenClientSecret: stack.fatedbOpenConnectorServiceTokenClientSecret,
+        openConnectorAccessAudience: stack.openConnectorAccessAudience,
+        openConnectorAccessDomain: stack.openConnectorAccessDomain,
+        projektorAccessAudience: stack.projektorAccessAudience,
+        projektorAccessDomain: stack.projektorAccessDomain,
+      })
+      .apply((value) => {
+        resolve(value)
+      })
     outputs = await promise
     return {}
   })
@@ -104,18 +103,33 @@ describe('Deployment Access applications', () => {
   test('protects the Web hosts and only the OAuth consent paths on the API hosts', () => {
     const applications = resources.filter((resource) => resource.type === applicationType)
 
-    for (const { name, domain, additionalDestinations } of [
+    for (const { name, domain, additionalDestinations, policies } of [
       {
         name: 'projektor',
         domain: 'projektor.totto2727.dev',
         additionalDestinations: ['projektor-api.totto2727.dev/oauth/authorize'],
+        policies: [{ id: 'id-iac-prod-must-authenticate-with-passkeys', precedence: 1 }],
       },
-      { name: 'cloudflare-os', domain: 'cloudflare.totto2727.dev', additionalDestinations: [] },
-      { name: 'fatedb', domain: 'fatedb.totto2727.dev', additionalDestinations: [] },
+      {
+        name: 'cloudflare-os',
+        domain: 'cloudflare.totto2727.dev',
+        additionalDestinations: [],
+        policies: [{ id: 'id-iac-prod-must-authenticate-with-passkeys', precedence: 1 }],
+      },
+      {
+        name: 'fatedb',
+        domain: 'fatedb.totto2727.dev',
+        additionalDestinations: [],
+        policies: [
+          { id: 'id-iac-prod-must-authenticate-with-passkeys', precedence: 1 },
+          { id: 'id-iac-prod-allow-fatedb-open-connector-service-token', precedence: 2 },
+        ],
+      },
       {
         name: 'open-connector',
         domain: 'open-connector.totto2727.dev',
         additionalDestinations: ['open-connector-api.totto2727.dev/oauth/mcp/authorize'],
+        policies: [{ id: 'id-iac-prod-must-authenticate-with-passkeys', precedence: 1 }],
       },
     ]) {
       expect(applications.find((application) => application.name === `iac-prod-${name}`)).toMatchObject({
@@ -127,7 +141,7 @@ describe('Deployment Access applications', () => {
           destinations: [domain, ...additionalDestinations].map((uri) => ({ type: 'public', uri })),
           domain,
           name: `iac-prod-${name}`,
-          policies: [{ id: 'id-iac-prod-must-authenticate-with-passkeys', precedence: 1 }],
+          policies,
           sessionDuration: '24h',
           type: 'self_hosted',
         },
@@ -135,10 +149,32 @@ describe('Deployment Access applications', () => {
     }
   })
 
-  test('removes SAML resources without adding another authentication path', () => {
+  test('removes SAML resources and keeps only the passkey and FateDB service-auth policies', () => {
     expect(resources.filter((resource) => resource.name.includes('saml'))).toEqual([])
-    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(1)
+    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(2)
     expect(resources.filter((resource) => resource.type === groupType)).toHaveLength(1)
+    expect(resources.filter((resource) => resource.type === serviceTokenType)).toHaveLength(1)
+  })
+
+  test('provisions a protected service token and non_identity policy for FateDB OpenConnector', () => {
+    const serviceToken = resources.find((resource) => resource.name === 'iac-prod-fatedb-open-connector-service-token')
+    expect(serviceToken?.type).toBe(serviceTokenType)
+    expect(serviceToken?.inputs).toEqual({
+      accountId: 'test-account',
+      duration: '8760h',
+      name: 'iac-prod-fatedb-open-connector',
+    })
+    expect(resourceOptions.get('iac-prod-fatedb-open-connector-service-token')?.protect).toBe(true)
+
+    const policy = resources.find((resource) => resource.name === 'iac-prod-allow-fatedb-open-connector-service-token')
+    expect(policy?.type).toBe(policyType)
+    expect(policy?.inputs).toEqual({
+      accountId: 'test-account',
+      decision: 'non_identity',
+      includes: [{ serviceToken: { tokenId: 'id-iac-prod-fatedb-open-connector-service-token' } }],
+      name: 'iac-prod-allow-fatedb-open-connector-service-token',
+    })
+    expect(resourceOptions.get('iac-prod-allow-fatedb-open-connector-service-token')?.protect).toBe(true)
   })
 
   test('preserves the passkey provider alongside the existing account OTP provider', () => {
@@ -206,16 +242,19 @@ describe('Deployment Access applications', () => {
     }
   })
 
-  test('exports distinct provider audiences rather than application or policy IDs', () => {
+  test('exports distinct provider audiences and FateDB service token credentials with secret protection', async () => {
     expect(outputs).toEqual({
       cloudflareOsAccessAudience: 'aud-iac-prod-cloudflare-os',
       cloudflareOsAccessDomain: 'cloudflare.totto2727.dev',
       fatedbAccessAudience: 'aud-iac-prod-fatedb',
       fatedbAccessDomain: 'fatedb.totto2727.dev',
+      fatedbOpenConnectorServiceTokenClientId: 'client-id-iac-prod-fatedb-open-connector-service-token',
+      fatedbOpenConnectorServiceTokenClientSecret: 'client-secret-iac-prod-fatedb-open-connector-service-token',
       openConnectorAccessAudience: 'aud-iac-prod-open-connector',
       openConnectorAccessDomain: 'open-connector.totto2727.dev',
       projektorAccessAudience: 'aud-iac-prod-projektor',
       projektorAccessDomain: 'projektor.totto2727.dev',
     })
+    expect(await pulumi.isSecret(fatedbServiceTokenSecretOutput)).toBe(true)
   })
 })
