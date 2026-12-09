@@ -55,6 +55,10 @@ export const totto2727OrgCloudflareOsStarterRepositoryName = org.cloudflareOsSta
 export const totto2727OrgCloudflareOsStarterRulesetId = org.cloudflareOsStarter.ruleset.id
 export const totto2727OrgCloudflareOsStarterVulnerabilityAlertId = org.cloudflareOsStarter.vulnerabilityAlerts.id
 
+export const totto2727OrgFatedbRepositoryName = org.fatedb.repository.name
+export const totto2727OrgFatedbRulesetId = org.fatedb.ruleset.id
+export const totto2727OrgFatedbVulnerabilityAlertId = org.fatedb.vulnerabilityAlerts.id
+
 export const totto2727OrgFlowdeckRepositoryName = org.flowdeck.repository.name
 export const totto2727OrgFlowdeckRulesetId = org.flowdeck.ruleset.id
 export const totto2727OrgFlowdeckVulnerabilityAlertId = org.flowdeck.vulnerabilityAlerts.id

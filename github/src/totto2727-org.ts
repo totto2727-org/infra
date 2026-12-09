@@ -77,6 +77,16 @@ export const cloudflareOsStarter = createRepository(
   },
   [],
 )
+export const fatedb = createRepository(
+  'fatedb',
+  {
+    description:
+      'Shared semantic memory and knowledge base on Cloudflare Workers with FateDB, R2 AutoRAG projection, and Worker curation',
+    visibility: 'public',
+  },
+  ['check'],
+  { import: 'fatedb' },
+)
 export const flowdeck = createRepository('flowdeck', {
   description: 'A local workflow cockpit for running, scheduling, and tracing graph-based workflows.',
 })

@@ -40,6 +40,7 @@ beforeAll(async () => {
 test.each([
   { repository: 'alchemy-workerd', contexts: ['check', 'verify'] },
   { repository: 'auth-proxy', contexts: ['check', 'verify'] },
+  { repository: 'fatedb', contexts: ['check'] },
   { repository: 'projektor', contexts: ['check', 'verify'] },
   { repository: 'mbtlint', contexts: ['check', 'verify'] },
   { repository: 'mdts', contexts: ['check', 'verify'] },
@@ -94,6 +95,14 @@ test('adopts the existing public auth-proxy repository', () => {
   expect(repository).toMatchObject({
     id: 'auth-proxy',
     inputs: { name: 'auth-proxy', visibility: 'public', hasIssues: true },
+  })
+})
+
+test('adopts the existing public fatedb repository', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-fatedb')
+  expect(repository).toMatchObject({
+    id: 'fatedb',
+    inputs: { name: 'fatedb', visibility: 'public', hasIssues: true },
   })
 })
 
