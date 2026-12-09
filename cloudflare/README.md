@@ -45,7 +45,7 @@ values:
     cloudflare:apiToken: ${cloudflare.CLOUDFLARE_API_TOKEN}
 ```
 
-Deploy the `auth-proxy` Worker before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorker` can resolve its ID.
+Deploy the `auth-proxy` Worker before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorkers` can resolve its immutable ID.
 Service credentials for `auth-proxy` are managed as Worker secrets on the `auth-proxy` Worker itself, not in this stack.
 
 ## 3. Deploy
