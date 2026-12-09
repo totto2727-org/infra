@@ -6,6 +6,7 @@ const resources: pulumi.runtime.MockResourceArgs[] = []
 const options = new Map<string, pulumi.CustomResourceOptions>()
 const lookupCalls: pulumi.runtime.MockCallArgs[] = []
 let resolvedWorkerId: string | undefined
+let resolveWorkerId: typeof import('./zero-trust-gateway-auth-proxy.ts').resolveWorkerId
 
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
@@ -13,8 +14,13 @@ beforeAll(async () => {
     {
       call: (args) => {
         lookupCalls.push(args)
-        if (args.token === 'cloudflare:index/getWorker:getWorker') {
-          return { id: mockWorkerId, name: 'auth-proxy' }
+        if (args.token === 'cloudflare:index/getWorkers:getWorkers') {
+          return {
+            results: [
+              { id: 'fedcba9876543210fedcba9876543210', name: 'other-worker' },
+              { id: mockWorkerId, name: 'auth-proxy' },
+            ],
+          }
         }
         throw new Error(`Unexpected provider invocation: ${args.token}`)
       },
@@ -33,6 +39,7 @@ beforeAll(async () => {
       return undefined
     })
     const module = await import('./zero-trust-gateway-auth-proxy.ts')
+    resolveWorkerId = module.resolveWorkerId
     await Promise.all([
       new Promise<void>((resolve) =>
         module.authProxyWorkerId.apply((value) => {
@@ -49,22 +56,29 @@ beforeAll(async () => {
 
 afterAll(() => vi.unstubAllEnvs())
 
-test('looks up the auth-proxy Worker ID by hardcoded name', () => {
+test('looks up the auth-proxy immutable Worker ID via getWorkers', () => {
   expect(lookupCalls).toEqual([
     expect.objectContaining({
-      token: 'cloudflare:index/getWorker:getWorker',
+      token: 'cloudflare:index/getWorkers:getWorkers',
       inputs: {
         accountId: 'test-account',
-        workerId: 'auth-proxy',
+        maxItems: 1000,
       },
     }),
   ])
   expect(resolvedWorkerId).toBe(mockWorkerId)
+  expect(resolvedWorkerId).not.toBe('auth-proxy')
+  expect(resolvedWorkerId).toMatch(/^[0-9a-f]{32}$/)
 })
 
-test('declares a Do Not Inspect policy that skips TLS decryption outside the six target services', () => {
-  const policy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-do-not-inspect')
-  expect(policy).toEqual(
+test('declares a Do Not Inspect policy with valid Wirefilter negation complementing the Forward policy', () => {
+  const doNotInspectPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-do-not-inspect')
+  const forwardPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-forward')
+  const expectedForwardTraffic =
+    'http.request.host in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "api.turso.tech"} or http.request.host matches "^.+\\\\.turso\\\\.io$"'
+  const expectedDoNotInspectTraffic = `not (${expectedForwardTraffic})`
+
+  expect(doNotInspectPolicy).toEqual(
     expect.objectContaining({
       custom: true,
       name: 'iac-prod-gateway-auth-proxy-do-not-inspect',
@@ -77,15 +91,16 @@ test('declares a Do Not Inspect policy that skips TLS decryption outside the six
         enabled: true,
         filters: ['http'],
         precedence: 10,
-        traffic:
-          'http.request.host not in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "api.turso.tech"} and not (http.request.host matches "^.+\\\\.turso\\\\.io$")',
+        traffic: expectedDoNotInspectTraffic,
       },
     }),
   )
+  expect(doNotInspectPolicy?.inputs.traffic).not.toContain('not in')
+  expect(doNotInspectPolicy?.inputs.traffic).toBe(`not (${String(forwardPolicy?.inputs.traffic)})`)
   expect(options.get('iac-prod-gateway-auth-proxy-do-not-inspect')).toEqual(expect.objectContaining({ protect: true }))
 })
 
-test('declares a Forward HTTP policy routing all six target services to the auth-proxy Worker', () => {
+test('declares a Forward HTTP policy routing all six target services to the immutable auth-proxy Worker ID', () => {
   const policy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-forward')
   expect(policy).toEqual(
     expect.objectContaining({
@@ -111,4 +126,27 @@ test('declares a Forward HTTP policy routing all six target services to the auth
     }),
   )
   expect(options.get('iac-prod-gateway-auth-proxy-forward')).toEqual(expect.objectContaining({ protect: true }))
+})
+
+test('resolveWorkerId rejects missing, duplicate, non-immutable, or truncated Worker results', () => {
+  expect(() => resolveWorkerId([], 'auth-proxy')).toThrow(/found 0/)
+  expect(() =>
+    resolveWorkerId(
+      [
+        { id: mockWorkerId, name: 'auth-proxy' },
+        { id: 'fedcba9876543210fedcba9876543210', name: 'auth-proxy' },
+      ],
+      'auth-proxy',
+    ),
+  ).toThrow(/found 2/)
+  expect(() => resolveWorkerId([{ id: 'auth-proxy', name: 'auth-proxy' }], 'auth-proxy')).toThrow(/immutable Worker ID/)
+  expect(() =>
+    resolveWorkerId(
+      Array.from({ length: 1000 }, (_, index) => ({
+        id: index.toString(16).padStart(32, '0'),
+        name: `worker-${index}`,
+      })),
+      'auth-proxy',
+    ),
+  ).toThrow(/1000-item limit/)
 })

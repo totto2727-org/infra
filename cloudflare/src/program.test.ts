@@ -15,8 +15,8 @@ beforeAll(async () => {
             return { results: [{ name: 'Super Administrator - All Privileges', id: 'program-permission-group' }] }
           case 'cloudflare:index/getResourceGroups:getResourceGroups':
             return { results: [{ name: 'com.cloudflare.api.account.test-account', id: 'program-resource-group' }] }
-          case 'cloudflare:index/getWorker:getWorker':
-            return { id: '0123456789abcdef0123456789abcdef', name: 'auth-proxy' }
+          case 'cloudflare:index/getWorkers:getWorkers':
+            return { results: [{ id: '0123456789abcdef0123456789abcdef', name: 'auth-proxy' }] }
           default:
             throw new Error(`Unexpected provider invocation: ${args.token}`)
         }
