@@ -40,7 +40,7 @@ beforeAll(async () => {
 test.each([
   { repository: 'alchemy-workerd', contexts: ['check', 'verify'] },
   { repository: 'auth-proxy', contexts: ['check', 'verify'] },
-  { repository: 'fatedb', contexts: ['check'] },
+  { repository: 'fatedb', contexts: ['check', 'verify'] },
   { repository: 'projektor', contexts: ['check', 'verify'] },
   { repository: 'mbtlint', contexts: ['check', 'verify'] },
   { repository: 'mdts', contexts: ['check', 'verify'] },
