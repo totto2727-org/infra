@@ -5,22 +5,22 @@ Resources have individual declarations, and account and Zone identifiers come fr
 
 ## Managed settings
 
-| Module                                                                                                 | Settings                                                                                         |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `src/access-application.ts`, `src/access-group.ts`, `src/access-policy.ts`, `src/identity-provider.ts` | Existing Access applications, ownership tags, passkey group, policy and identity provider        |
-| `src/ai-gateway.ts`                                                                                    | Authenticated AI Gateway with log collection disabled                                            |
-| `src/account-member.ts`                                                                                | Existing accepted account member and administrator assignment                                    |
-| `src/account-settings.ts`                                                                              | Account name and two-factor authentication requirement                                           |
-| `src/shared-assets.ts`                                                                                 | Existing Zone and the `public` image variant                                                     |
-| `src/dns.ts`                                                                                           | Independently managed DMARC TXT record                                                           |
-| `src/dns-settings.ts`                                                                                  | Account DNS defaults, Zone DNS settings and schema validation defaults                           |
-| `src/email-routing.ts`                                                                                 | Email Routing settings, apex/subdomain DNS controllers and catch-all rule                        |
-| `src/notifications.ts`                                                                                 | Web Analytics email notification                                                                 |
-| `src/zone-settings.ts`                                                                                 | Editable Zone settings, DNSSEC, URL normalization, cache, bots, managed headers and TLS settings |
-| `src/zero-trust.ts`                                                                                    | Gateway logging                                                                                  |
-| `src/zero-trust-gateway-auth-proxy.ts`                                                                 | Gateway `Do Not Inspect` and `Forward` HTTP policies for the `auth-proxy` Worker                 |
-| `src/zero-trust-settings.ts`                                                                           | Organization, shared Gateway, DNS location, WARP, connectivity, DLP and identity settings        |
-| `src/web-analytics.ts`                                                                                 | Zone-wide Web Analytics site                                                                     |
+| Module                                                                                                                                | Settings                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `src/access-application.ts`, `src/access-group.ts`, `src/access-policy.ts`, `src/access-service-token.ts`, `src/identity-provider.ts` | Existing Access applications, ownership tags, passkey group, policies, service tokens and identity provider |
+| `src/ai-gateway.ts`                                                                                                                   | Authenticated AI Gateway with log collection disabled                                                       |
+| `src/account-member.ts`                                                                                                               | Existing accepted account member and administrator assignment                                               |
+| `src/account-settings.ts`                                                                                                             | Account name and two-factor authentication requirement                                                      |
+| `src/shared-assets.ts`                                                                                                                | Existing Zone and the `public` image variant                                                                |
+| `src/dns.ts`                                                                                                                          | Independently managed DMARC TXT record                                                                      |
+| `src/dns-settings.ts`                                                                                                                 | Account DNS defaults, Zone DNS settings and schema validation defaults                                      |
+| `src/email-routing.ts`                                                                                                                | Email Routing settings, apex/subdomain DNS controllers and catch-all rule                                   |
+| `src/notifications.ts`                                                                                                                | Web Analytics email notification                                                                            |
+| `src/zone-settings.ts`                                                                                                                | Editable Zone settings, DNSSEC, URL normalization, cache, bots, managed headers and TLS settings            |
+| `src/zero-trust.ts`                                                                                                                   | Gateway logging                                                                                             |
+| `src/zero-trust-gateway-auth-proxy.ts`                                                                                                | Gateway `Do Not Inspect` and `Forward` HTTP policies for the `auth-proxy` Worker                            |
+| `src/zero-trust-settings.ts`                                                                                                          | Organization, shared Gateway, DNS location, WARP, connectivity, DLP and identity settings                   |
+| `src/web-analytics.ts`                                                                                                                | Zone-wide Web Analytics site                                                                                |
 
 Native API list inputs, such as policy matchers and split-tunnel networks, remain arrays.
 Resources themselves are not created from configuration arrays or factories.

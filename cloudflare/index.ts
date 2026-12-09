@@ -24,5 +24,9 @@ export {
   projektorAccessAudience,
   projektorAccessDomain,
 } from './src/access-application.ts'
+export {
+  fatedbOpenConnectorServiceTokenClientId,
+  fatedbOpenConnectorServiceTokenClientSecret,
+} from './src/access-service-token.ts'
 export { aiGatewayBaseUrl, aiGatewayId } from './src/ai-gateway.ts'
 export { authProxyWorkerId } from './src/zero-trust-gateway-auth-proxy.ts'
