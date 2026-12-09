@@ -71,12 +71,11 @@ test('looks up the auth-proxy immutable Worker ID via getWorkers', () => {
   expect(resolvedWorkerId).toMatch(/^[0-9a-f]{32}$/)
 })
 
-test('declares a Do Not Inspect policy with valid Wirefilter negation complementing the Forward policy', () => {
+test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname negation complementing the Forward policy', () => {
   const doNotInspectPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-do-not-inspect')
   const forwardPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-forward')
-  const expectedForwardTraffic =
-    'http.request.host in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "api.turso.tech"} or http.request.host matches "^.+\\\\.turso\\\\.io$"'
-  const expectedDoNotInspectTraffic = `not (${expectedForwardTraffic})`
+  const expectedDoNotInspectTraffic =
+    'not (http.conn.hostname in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "api.turso.tech"} or http.conn.hostname matches "^.+\\\\.turso\\\\.io$")'
 
   expect(doNotInspectPolicy).toEqual(
     expect.objectContaining({
@@ -96,7 +95,10 @@ test('declares a Do Not Inspect policy with valid Wirefilter negation complement
     }),
   )
   expect(doNotInspectPolicy?.inputs.traffic).not.toContain('not in')
-  expect(doNotInspectPolicy?.inputs.traffic).toBe(`not (${String(forwardPolicy?.inputs.traffic)})`)
+  expect(doNotInspectPolicy?.inputs.traffic).not.toContain('http.request.host')
+  expect(doNotInspectPolicy?.inputs.traffic).toBe(
+    `not (${String(forwardPolicy?.inputs.traffic).replaceAll('http.request.host', 'http.conn.hostname')})`,
+  )
   expect(options.get('iac-prod-gateway-auth-proxy-do-not-inspect')).toEqual(expect.objectContaining({ protect: true }))
 })
 
