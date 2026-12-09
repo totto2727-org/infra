@@ -20,7 +20,10 @@ const authProxyHosts = [
 
 const authProxyHostSet = authProxyHosts.map((host) => `"${host}"`).join(' ')
 const tursoHostRegex = '^.+\\\\.turso\\\\.io$'
-const authProxyTraffic = `http.request.host in {${authProxyHostSet}} or http.request.host matches "${tursoHostRegex}"`
+
+function buildHostTraffic(selector: 'http.conn.hostname' | 'http.request.host') {
+  return `${selector} in {${authProxyHostSet}} or ${selector} matches "${tursoHostRegex}"`
+}
 
 export function resolveWorkerId(
   workers: readonly Pick<cloudflare.GetWorkersResult['results'][number], 'id' | 'name'>[],
@@ -50,7 +53,8 @@ export const authProxyWorkerId = cloudflare
   .apply(({ results }) => resolveWorkerId(results, authProxyWorkerName))
 
 // Bypass TLS decryption for all hosts outside the six auth-proxy target services.
-// Gateway evaluates Do Not Inspect ("off") policies before inspection and other HTTP actions.
+// Gateway evaluates Do Not Inspect ("off") policies before TLS decryption, so only
+// connection-level selectors like `http.conn.hostname` (SNI/host) are allowed here.
 export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewayPolicy(
   config.resourceName('gateway-auth-proxy-do-not-inspect'),
   {
@@ -61,7 +65,7 @@ export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewa
     enabled: true,
     filters: ['http'],
     precedence: 10,
-    traffic: `not (${authProxyTraffic})`,
+    traffic: `not (${buildHostTraffic('http.conn.hostname')})`,
   },
   { protect: true },
 )
@@ -78,7 +82,7 @@ export const gatewayAuthProxyForwardPolicy = new cloudflare.ZeroTrustGatewayPoli
     enabled: true,
     filters: ['http'],
     precedence: 100,
-    traffic: authProxyTraffic,
+    traffic: buildHostTraffic('http.request.host'),
     ruleSettings: {
       forward: {
         workerId: authProxyWorkerId,
