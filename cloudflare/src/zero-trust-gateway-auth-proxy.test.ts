@@ -75,7 +75,7 @@ test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname ne
   const doNotInspectPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-do-not-inspect')
   const forwardPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-forward')
   const expectedDoNotInspectTraffic =
-    'not (http.conn.hostname in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "api.turso.tech"} or http.conn.hostname matches "^.+\\\\.turso\\\\.io$")'
+    'not (http.conn.hostname in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "fatedb-api.totto2727.dev"})'
 
   expect(doNotInspectPolicy).toEqual(
     expect.objectContaining({
@@ -118,7 +118,7 @@ test('declares a Forward HTTP policy routing all six target services to the immu
         filters: ['http'],
         precedence: 100,
         traffic:
-          'http.request.host in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "api.turso.tech"} or http.request.host matches "^.+\\\\.turso\\\\.io$"',
+          'http.request.host in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "fatedb-api.totto2727.dev"}',
         ruleSettings: {
           forward: {
             workerId: mockWorkerId,

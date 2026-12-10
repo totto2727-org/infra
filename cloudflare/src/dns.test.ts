@@ -24,10 +24,11 @@ beforeAll(async () => {
   const monitor = getMonitor()
   if (!monitor) throw new Error('Pulumi mock monitor is required')
   const registration = vi.spyOn(monitor, 'registerResource')
-  const { dmarc } = await import('./dns.ts')
-  const { promise, resolve } = Promise.withResolvers<void>()
-  dmarc.id.apply(() => resolve())
-  await promise
+  const { dmarc, fatedbApiDns } = await import('./dns.ts')
+  await Promise.all([
+    new Promise<void>((resolve) => dmarc.id.apply(() => resolve())),
+    new Promise<void>((resolve) => fatedbApiDns.id.apply(() => resolve())),
+  ])
   for (const [request] of registration.mock.calls) {
     imports.push({ name: request.getName(), id: request.getImportid(), protect: request.getProtect() === true })
   }
@@ -39,17 +40,22 @@ afterAll(() => {
 })
 
 describe('Shared DNS adoption', () => {
-  test('imports and protects only the independent DMARC record', () => {
+  test('imports and protects DMARC and registers protected placeholder DNS for fatedb-api', () => {
     expect(imports).toEqual([
       {
         name: 'iac-prod-dns-dmarc',
         id: '502c8e36ae3b0e13da67e015e67c6b35/ebd045e894a1bad55664cbce5afad9ca',
         protect: true,
       },
+      {
+        name: 'iac-prod-dns-fatedb-api',
+        id: '',
+        protect: true,
+      },
     ])
   })
 
-  test('preserves the exact quoted TXT values and does not register service-owned DNS', () => {
+  test('preserves the exact quoted TXT values and registers proxied discard-only AAAA for fatedb-api', () => {
     expect(resources.map(({ type, name, inputs }) => ({ type, name, inputs }))).toEqual([
       {
         type: 'cloudflare:index/dnsRecord:DnsRecord',
@@ -61,6 +67,19 @@ describe('Shared DNS adoption', () => {
           content: '"v=DMARC1; p=none; rua=mailto:360da409adee42c39d6c4a3f54fbdbb6@dmarc-reports.cloudflare.net"',
           ttl: 1,
           proxied: false,
+          tags: [],
+        },
+      },
+      {
+        type: 'cloudflare:index/dnsRecord:DnsRecord',
+        name: 'iac-prod-dns-fatedb-api',
+        inputs: {
+          zoneId: '502c8e36ae3b0e13da67e015e67c6b35',
+          name: 'fatedb-api.totto2727.dev',
+          type: 'AAAA',
+          content: '100::',
+          ttl: 1,
+          proxied: true,
           tags: [],
         },
       },
