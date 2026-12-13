@@ -98,7 +98,6 @@ describe('Cloudflare program ownership', () => {
     expect(resources.filter(({ type }) => /worker|pagesProject|zeroTrustTunnel/i.test(type))).toEqual([])
     expect(resources.filter(({ name, inputs }) => /openshell/i.test(`${name}/${String(inputs.name)}`))).toEqual([])
     const dns = resources.filter(({ type }) => type === 'cloudflare:index/dnsRecord:DnsRecord')
-    expect(dns).toHaveLength(2)
     expect(dns.map(({ inputs }) => ({ name: inputs.name, type: inputs.type }))).toEqual([
       { name: '_dmarc.totto2727.dev', type: 'TXT' },
       { name: 'fatedb-api.totto2727.dev', type: 'AAAA' },
