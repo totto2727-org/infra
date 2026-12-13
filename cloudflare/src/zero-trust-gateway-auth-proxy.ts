@@ -12,7 +12,8 @@ const workerCatalogLimit = 1000
 const immutableWorkerIdPattern = /^[0-9a-f]{32}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const githubAuthProxyHosts = ['github.com', 'api.github.com', 'uploads.github.com'] as const
-const cloudflareBrowserAuthProxyHosts = ['api.cloudflare.com'] as const
+const cloudflareBrowserAuthProxyHost = 'browser-api.totto2727.dev'
+const cloudflareBrowserAuthProxyHosts = [cloudflareBrowserAuthProxyHost] as const
 const context7AuthProxyHosts = ['context7.com', 'mcp.context7.com'] as const
 const monidAuthProxyHosts = ['api.monid.ai'] as const
 const projektorAuthProxyHosts = ['projektor-api.totto2727.dev'] as const
@@ -151,7 +152,7 @@ export const gatewayAuthProxyCloudflareBrowserForwardPolicy = new cloudflare.Zer
     enabled: true,
     filters: ['http'],
     precedence: 130,
-    traffic: buildHostTraffic('http.request.host', cloudflareBrowserAuthProxyHosts),
+    traffic: `http.request.host == "${cloudflareBrowserAuthProxyHost}"`,
     ruleSettings: {
       forward: {
         workerId: authProxyCloudflareBrowserWorkerId,

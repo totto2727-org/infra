@@ -110,6 +110,7 @@ describe('Cloudflare program ownership', () => {
     expect(dns.map(({ inputs }) => ({ name: inputs.name, type: inputs.type }))).toEqual([
       { name: '_dmarc.totto2727.dev', type: 'TXT' },
       { name: 'fatedb-api.totto2727.dev', type: 'AAAA' },
+      { name: 'browser-api.totto2727.dev', type: 'AAAA' },
     ])
     expect(resources.filter(({ type }) => type === 'cloudflare:index/emailRoutingDns:EmailRoutingDns')).toHaveLength(2)
     expect(new Set(dns.map(({ inputs }) => `${String(inputs.name)}/${String(inputs.type)}`)).size).toBe(dns.length)

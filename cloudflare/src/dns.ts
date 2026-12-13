@@ -33,5 +33,22 @@ export const fatedbApiDns = new cloudflare.DnsRecord(
   { protect: true },
 )
 
+// Placeholder proxied discard-only record (RFC 6666 100::) so WARP clients resolve
+// browser-api.totto2727.dev and hit Gateway Forward -> auth-proxy-cloudflare-browser,
+// which forwards directly to api.cloudflare.com without decrypting api.cloudflare.com.
+export const browserApiDns = new cloudflare.DnsRecord(
+  resourceName('dns-browser-api'),
+  {
+    zoneId: zoneID,
+    name: 'browser-api.totto2727.dev',
+    type: 'AAAA',
+    content: '100::',
+    ttl: 1,
+    proxied: true,
+    tags: [],
+  },
+  { protect: true },
+)
+
 // Email Routing controllers own mail MX/DKIM/SPF. Worker DNS is generated.
 // Pages CNAMEs stay application-owned. openshell is a separate deletion candidate.

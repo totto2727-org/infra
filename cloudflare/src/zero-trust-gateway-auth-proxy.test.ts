@@ -141,7 +141,7 @@ test('looks up all six auth-proxy immutable Worker IDs via a single getWorkers c
 test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname negation covering all nine target hosts', () => {
   const doNotInspectPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-do-not-inspect')
   const expectedDoNotInspectTraffic =
-    'not (http.conn.hostname in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "fatedb-api.totto2727.dev"})'
+    'not (http.conn.hostname in {"github.com" "api.github.com" "uploads.github.com" "browser-api.totto2727.dev" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "fatedb-api.totto2727.dev"})'
 
   expect(doNotInspectPolicy).toEqual(
     expect.objectContaining({
@@ -185,7 +185,7 @@ test('declares six protected Forward HTTP policies routing each service to its d
       name: 'iac-prod-gateway-auth-proxy-cloudflare-browser-forward',
       description: 'Forward Cloudflare Browser Run API traffic to the auth-proxy-cloudflare-browser Worker.',
       precedence: 130,
-      traffic: 'http.request.host in {"api.cloudflare.com"}',
+      traffic: 'http.request.host == "browser-api.totto2727.dev"',
       workerId: mockCloudflareBrowserWorkerId,
     },
     {
