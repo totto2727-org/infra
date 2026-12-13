@@ -18,7 +18,7 @@ Resources have individual declarations, and account and Zone identifiers come fr
 | `src/notifications.ts`                                                                                                                | Web Analytics email notification                                                                            |
 | `src/zone-settings.ts`                                                                                                                | Editable Zone settings, DNSSEC, URL normalization, cache, bots, managed headers and TLS settings            |
 | `src/zero-trust.ts`                                                                                                                   | Gateway logging                                                                                             |
-| `src/zero-trust-gateway-auth-proxy.ts`                                                                                                | Gateway `Do Not Inspect` and `Forward` HTTP policies for the `auth-proxy` Worker                            |
+| `src/zero-trust-gateway-auth-proxy.ts`                                                                                                | Gateway `Do Not Inspect` and split `Forward` HTTP policies for the `auth-proxy-*` Workers                   |
 | `src/zero-trust-settings.ts`                                                                                                          | Organization, shared Gateway, DNS location, WARP, connectivity, DLP and identity settings                   |
 | `src/web-analytics.ts`                                                                                                                | Zone-wide Web Analytics site                                                                                |
 
@@ -26,13 +26,13 @@ Native API list inputs, such as policy matchers and split-tunnel networks, remai
 Resources themselves are not created from configuration arrays or factories.
 Email Routing owns MX, DKIM and SPF records; only the independent DMARC record is declared as a `DnsRecord`.
 
-| Reference                                                    | Handling                                                |
-| ------------------------------------------------------------ | ------------------------------------------------------- |
-| IAM permission/resource groups                               | Native data sources, exact names, unique match required |
-| Missing/ambiguous IAM names or retrieval limit reached       | Stop; no fallback ID                                    |
-| `auth-proxy` Worker ID for Gateway `Forward`                 | Native `getWorkers` lookup by exact name (`auth-proxy`) |
-| Existing imports and centralized Zone identity               | Keep bootstrap identifiers                              |
-| Gateway certificate, DNS allocation and DMARC report address | Keep service-issued values without a stable name        |
+| Reference                                                    | Handling                                                                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| IAM permission/resource groups                               | Native data sources, exact names, unique match required                                                      |
+| Missing/ambiguous IAM names or retrieval limit reached       | Stop; no fallback ID                                                                                         |
+| `auth-proxy-*` Worker IDs for Gateway `Forward`              | Native `getWorkers` lookup by exact names (`auth-proxy-github`, `auth-proxy-fatedb`, `auth-proxy-api-token`) |
+| Existing imports and centralized Zone identity               | Keep bootstrap identifiers                                                                                   |
+| Gateway certificate, DNS allocation and DMARC report address | Keep service-issued values without a stable name                                                             |
 
 ## Not managed
 

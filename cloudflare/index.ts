@@ -29,4 +29,8 @@ export {
   fatedbOpenConnectorServiceTokenClientSecret,
 } from './src/access-service-token.ts'
 export { aiGatewayBaseUrl, aiGatewayId } from './src/ai-gateway.ts'
-export { authProxyWorkerId } from './src/zero-trust-gateway-auth-proxy.ts'
+export {
+  authProxyApiTokenWorkerId,
+  authProxyFatedbWorkerId,
+  authProxyGithubWorkerId,
+} from './src/zero-trust-gateway-auth-proxy.ts'

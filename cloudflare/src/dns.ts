@@ -17,7 +17,7 @@ export const dmarc = new cloudflare.DnsRecord(
 )
 
 // Placeholder proxied discard-only record (RFC 6666 100::) so WARP clients resolve
-// fatedb-api.totto2727.dev and hit Gateway Forward -> auth-proxy Service Binding,
+// fatedb-api.totto2727.dev and hit Gateway Forward -> auth-proxy-fatedb Service Binding,
 // while direct public internet traffic has no origin or Worker route to FateDB.
 export const fatedbApiDns = new cloudflare.DnsRecord(
   resourceName('dns-fatedb-api'),
