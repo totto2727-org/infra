@@ -30,7 +30,10 @@ export {
 } from './src/access-service-token.ts'
 export { aiGatewayBaseUrl, aiGatewayId } from './src/ai-gateway.ts'
 export {
-  authProxyApiTokenWorkerId,
+  authProxyCloudflareBrowserWorkerId,
+  authProxyContext7WorkerId,
   authProxyFatedbWorkerId,
   authProxyGithubWorkerId,
+  authProxyMonidWorkerId,
+  authProxyProjektorWorkerId,
 } from './src/zero-trust-gateway-auth-proxy.ts'

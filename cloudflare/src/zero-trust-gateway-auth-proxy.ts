@@ -4,21 +4,28 @@ import * as config from './config.ts'
 
 const authProxyGithubWorkerName = 'auth-proxy-github'
 const authProxyFatedbWorkerName = 'auth-proxy-fatedb'
-const authProxyApiTokenWorkerName = 'auth-proxy-api-token'
+const authProxyCloudflareBrowserWorkerName = 'auth-proxy-cloudflare-browser'
+const authProxyContext7WorkerName = 'auth-proxy-context7'
+const authProxyMonidWorkerName = 'auth-proxy-monid'
+const authProxyProjektorWorkerName = 'auth-proxy-projektor'
 const workerCatalogLimit = 1000
 const immutableWorkerIdPattern = /^[0-9a-f]{32}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const githubAuthProxyHosts = ['github.com', 'api.github.com', 'uploads.github.com'] as const
-const apiTokenAuthProxyHosts = [
-  'api.cloudflare.com',
-  'context7.com',
-  'mcp.context7.com',
-  'api.monid.ai',
-  'projektor-api.totto2727.dev',
-] as const
+const cloudflareBrowserAuthProxyHosts = ['api.cloudflare.com'] as const
+const context7AuthProxyHosts = ['context7.com', 'mcp.context7.com'] as const
+const monidAuthProxyHosts = ['api.monid.ai'] as const
+const projektorAuthProxyHosts = ['projektor-api.totto2727.dev'] as const
 const fatedbAuthProxyHosts = ['fatedb-api.totto2727.dev'] as const
 
-const allAuthProxyHosts = [...githubAuthProxyHosts, ...apiTokenAuthProxyHosts, ...fatedbAuthProxyHosts] as const
+const allAuthProxyHosts = [
+  ...githubAuthProxyHosts,
+  ...cloudflareBrowserAuthProxyHosts,
+  ...context7AuthProxyHosts,
+  ...monidAuthProxyHosts,
+  ...projektorAuthProxyHosts,
+  ...fatedbAuthProxyHosts,
+] as const
 
 function buildHostTraffic(selector: 'http.conn.hostname' | 'http.request.host', hosts: readonly string[]) {
   const hostSet = hosts.map((host) => `"${host}"`).join(' ')
@@ -58,8 +65,20 @@ export const authProxyFatedbWorkerId = workersCatalog.apply(({ results }) =>
   resolveWorkerId(results, authProxyFatedbWorkerName),
 )
 
-export const authProxyApiTokenWorkerId = workersCatalog.apply(({ results }) =>
-  resolveWorkerId(results, authProxyApiTokenWorkerName),
+export const authProxyCloudflareBrowserWorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyCloudflareBrowserWorkerName),
+)
+
+export const authProxyContext7WorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyContext7WorkerName),
+)
+
+export const authProxyMonidWorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyMonidWorkerName),
+)
+
+export const authProxyProjektorWorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyProjektorWorkerName),
 )
 
 // Bypass TLS decryption for all hosts outside the nine auth-proxy target hosts.
@@ -80,8 +99,8 @@ export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewa
   { protect: true },
 )
 
-// Forward decrypted HTTPS traffic for each credential boundary to its dedicated Worker.
-// Precedences 110/120/130 avoid colliding with the retired single-Worker policy (100) during cutover.
+// Forward decrypted HTTPS traffic for each service to its dedicated single-service Worker.
+// Precedences 110–160 avoid colliding with the retired single-Worker policy (100) during cutover.
 export const gatewayAuthProxyGithubForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
   config.resourceName('gateway-auth-proxy-github-forward'),
   {
@@ -122,20 +141,80 @@ export const gatewayAuthProxyFatedbForwardPolicy = new cloudflare.ZeroTrustGatew
   { protect: true },
 )
 
-export const gatewayAuthProxyApiTokenForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
-  config.resourceName('gateway-auth-proxy-api-token-forward'),
+export const gatewayAuthProxyCloudflareBrowserForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-cloudflare-browser-forward'),
   {
     accountId: config.accountID,
-    name: config.resourceName('gateway-auth-proxy-api-token-forward'),
-    description: 'Forward API-token service traffic to the auth-proxy-api-token Worker.',
+    name: config.resourceName('gateway-auth-proxy-cloudflare-browser-forward'),
+    description: 'Forward Cloudflare Browser Run API traffic to the auth-proxy-cloudflare-browser Worker.',
     action: 'forward',
     enabled: true,
     filters: ['http'],
     precedence: 130,
-    traffic: buildHostTraffic('http.request.host', apiTokenAuthProxyHosts),
+    traffic: buildHostTraffic('http.request.host', cloudflareBrowserAuthProxyHosts),
     ruleSettings: {
       forward: {
-        workerId: authProxyApiTokenWorkerId,
+        workerId: authProxyCloudflareBrowserWorkerId,
+      },
+    },
+  },
+  { protect: true },
+)
+
+export const gatewayAuthProxyContext7ForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-context7-forward'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-context7-forward'),
+    description: 'Forward Context7 traffic to the auth-proxy-context7 Worker.',
+    action: 'forward',
+    enabled: true,
+    filters: ['http'],
+    precedence: 140,
+    traffic: buildHostTraffic('http.request.host', context7AuthProxyHosts),
+    ruleSettings: {
+      forward: {
+        workerId: authProxyContext7WorkerId,
+      },
+    },
+  },
+  { protect: true },
+)
+
+export const gatewayAuthProxyMonidForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-monid-forward'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-monid-forward'),
+    description: 'Forward Monid API traffic to the auth-proxy-monid Worker.',
+    action: 'forward',
+    enabled: true,
+    filters: ['http'],
+    precedence: 150,
+    traffic: buildHostTraffic('http.request.host', monidAuthProxyHosts),
+    ruleSettings: {
+      forward: {
+        workerId: authProxyMonidWorkerId,
+      },
+    },
+  },
+  { protect: true },
+)
+
+export const gatewayAuthProxyProjektorForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-projektor-forward'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-projektor-forward'),
+    description: 'Forward Projektor API traffic to the auth-proxy-projektor Worker.',
+    action: 'forward',
+    enabled: true,
+    filters: ['http'],
+    precedence: 160,
+    traffic: buildHostTraffic('http.request.host', projektorAuthProxyHosts),
+    ruleSettings: {
+      forward: {
+        workerId: authProxyProjektorWorkerId,
       },
     },
   },
