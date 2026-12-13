@@ -15,14 +15,13 @@ const authProxyHosts = [
   'mcp.context7.com',
   'api.monid.ai',
   'projektor-api.totto2727.dev',
-  'api.turso.tech',
+  'fatedb-api.totto2727.dev',
 ] as const
 
 const authProxyHostSet = authProxyHosts.map((host) => `"${host}"`).join(' ')
-const tursoHostRegex = '^.+\\\\.turso\\\\.io$'
 
 function buildHostTraffic(selector: 'http.conn.hostname' | 'http.request.host') {
-  return `${selector} in {${authProxyHostSet}} or ${selector} matches "${tursoHostRegex}"`
+  return `${selector} in {${authProxyHostSet}}`
 }
 
 export function resolveWorkerId(
