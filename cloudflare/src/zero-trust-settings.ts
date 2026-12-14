@@ -1,5 +1,7 @@
 import * as cloudflare from '@pulumi/cloudflare'
+import * as pulumi from '@pulumi/pulumi'
 
+import { warpAiBotServiceToken } from './access-service-token.ts'
 import * as config from './config.ts'
 
 // Enforcement stays disabled. The provider requires action/threshold even then;
@@ -61,7 +63,9 @@ export const defaultDnsLocation = new cloudflare.ZeroTrustDnsLocation(
   { import: `${config.accountID}/bc7353169b28418ea3b00c598069cce3`, protect: true },
 )
 
-// Default policies and split tunnels are user-editable, not managed catalogs.
+// Default profile applies to all human / browser-logged-in devices across any OS.
+// Split Tunnels use Include mode with 100.96.0.0/12 only so normal internet and
+// GitHub traffic never enters WARP or Gateway while Cloudflare Mesh SSH works.
 // always_include/always_exclude and gateway_unique_id are server-generated.
 // Native 6.23.3 has no enable_netbt or enable_device_credential_authentication input.
 export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile(
@@ -77,9 +81,45 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
     serviceModeV2: { mode: 'warp' },
     supportUrl: '',
     switchLocked: false,
+    includes: [
+      {
+        address: '100.96.0.0/12',
+        description: 'Cloudflare Mesh (WARP-to-WARP) virtual IP range',
+      },
+    ],
+    excludeOfficeIps: false,
+    dnsSearchSuffixes: [],
+    registerInterfaceIpWithDns: true,
+    sccmVpnBoundarySupport: false,
+    uninstallProtection: false,
+    tunnelProtocol: 'masque',
+  },
+  { import: config.accountID, protect: true },
+)
+
+// Dedicated full-WARP profile for AI bot guests enrolled via the AI bot Service Token.
+// Uses Exclude mode with 100.64.0.0/10 split around 100.96.0.0/12 so both auth-proxy
+// Gateway routing and Cloudflare Mesh (WARP-to-WARP) SSH work simultaneously.
+export const aiBotDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
+  config.resourceName('ai-bot-device-profile'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('ai-bot-device-profile'),
+    description: 'Full WARP profile for AI bot guests enrolled via Service Token (auth-proxy and Cloudflare Mesh).',
+    enabled: true,
+    precedence: 100,
+    match: pulumi.interpolate`identity.service_token_uuid == "${warpAiBotServiceToken.id}"`,
+    allowModeSwitch: false,
+    allowUpdates: false,
+    allowedToLeave: true,
+    autoConnect: 0,
+    captivePortal: 180,
+    disableAutoFallback: false,
+    dnsSearchSuffixes: [],
     excludes: [
       { address: '10.0.0.0/8' },
-      { address: '100.64.0.0/10' },
+      { address: '100.64.0.0/11', description: 'CGNAT below Cloudflare Mesh 100.96.0.0/12' },
+      { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
       { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
       { address: '172.16.0.0/12' },
       { address: '192.0.0.0/24' },
@@ -96,13 +136,15 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
       { address: 'ff05::/16' },
     ],
     excludeOfficeIps: false,
-    dnsSearchSuffixes: [],
     registerInterfaceIpWithDns: true,
     sccmVpnBoundarySupport: false,
+    serviceModeV2: { mode: 'warp' },
+    supportUrl: '',
+    switchLocked: false,
+    tunnelProtocol: 'masque',
     uninstallProtection: false,
-    tunnelProtocol: '',
   },
-  { import: config.accountID, protect: true },
+  { protect: true },
 )
 
 export const defaultDeviceLocalDomainFallback = new cloudflare.ZeroTrustDeviceDefaultProfileLocalDomainFallback(
@@ -134,7 +176,7 @@ export const connectivitySettings = new cloudflare.ZeroTrustConnectivitySettings
   {
     accountId: config.accountID,
     icmpProxyEnabled: false,
-    offrampWarpEnabled: false,
+    offrampWarpEnabled: true,
   },
   { import: config.accountID, protect: true },
 )
@@ -176,10 +218,10 @@ export const deviceSettings = new cloudflare.ZeroTrustDeviceSettings(
   {
     accountId: config.accountID,
     gatewayProxyEnabled: true,
-    gatewayUdpProxyEnabled: false,
+    gatewayUdpProxyEnabled: true,
     rootCertificateInstallationEnabled: true,
     disableForTime: 0,
-    useZtVirtualIp: false,
+    useZtVirtualIp: true,
   },
   { protect: true },
 )

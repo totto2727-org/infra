@@ -14,7 +14,7 @@ beforeAll(async () => {
       newResource: (args) => {
         if (args.type !== 'pulumi:pulumi:Stack') resources.push(args)
         // oxlint-disable-next-line typescript/no-unsafe-assignment -- Echo native mock inputs as resource state.
-        return { id: args.id, state: args.inputs }
+        return { id: args.id || `id-${args.name}`, state: args.inputs }
       },
     },
     'cloudflare',
@@ -100,30 +100,18 @@ const expectedResources = [
       serviceModeV2: { mode: 'warp' },
       supportUrl: '',
       switchLocked: false,
-      excludes: [
-        { address: '10.0.0.0/8' },
-        { address: '100.64.0.0/10' },
-        { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
-        { address: '172.16.0.0/12' },
-        { address: '192.0.0.0/24' },
-        { address: '192.168.0.0/16' },
-        { address: '224.0.0.0/24' },
-        { address: '240.0.0.0/4' },
-        { address: '255.255.255.255/32', description: 'DHCP Broadcast' },
-        { address: 'fe80::/10', description: 'IPv6 Link Local' },
-        { address: 'fd00::/8' },
-        { address: 'ff01::/16' },
-        { address: 'ff02::/16' },
-        { address: 'ff03::/16' },
-        { address: 'ff04::/16' },
-        { address: 'ff05::/16' },
+      includes: [
+        {
+          address: '100.96.0.0/12',
+          description: 'Cloudflare Mesh (WARP-to-WARP) virtual IP range',
+        },
       ],
       excludeOfficeIps: false,
       dnsSearchSuffixes: [],
       registerInterfaceIpWithDns: true,
       sccmVpnBoundarySupport: false,
       uninstallProtection: false,
-      tunnelProtocol: '',
+      tunnelProtocol: 'masque',
     },
   },
   {
@@ -154,7 +142,7 @@ const expectedResources = [
     name: 'connectivity-settings',
     token: 'zeroTrustConnectivitySettings:ZeroTrustConnectivitySettings',
     id: 'test-account',
-    inputs: { accountId: 'test-account', icmpProxyEnabled: false, offrampWarpEnabled: false },
+    inputs: { accountId: 'test-account', icmpProxyEnabled: false, offrampWarpEnabled: true },
   },
   {
     name: 'dlp-settings',
@@ -197,9 +185,70 @@ for (const expected of expectedResources) {
 }
 
 test('registers only native shared settings, not managed catalogs or other-app resources', () => {
-  expect(resources).toHaveLength(expectedResources.length + 1)
-  expect(options.size).toBe(expectedResources.length + 1)
+  const zeroTrustSettingsResources = resources.filter(
+    (resource) => resource.type !== 'cloudflare:index/zeroTrustAccessServiceToken:ZeroTrustAccessServiceToken',
+  )
+  expect(zeroTrustSettingsResources).toHaveLength(expectedResources.length + 2)
   expect(resources.every((resource) => resource.type.startsWith('cloudflare:index/'))).toBe(true)
+})
+
+test('declares a protected AI bot custom device profile matched by Service Token UUID with Mesh-compatible excludes', () => {
+  const defaultProfile = resources.find((resource) => resource.name === 'iac-prod-default-device-profile')
+  expect(defaultProfile?.inputs).not.toHaveProperty('excludes')
+
+  expect(resources.find((resource) => resource.name === 'iac-prod-ai-bot-device-profile')).toEqual(
+    expect.objectContaining({
+      custom: true,
+      name: 'iac-prod-ai-bot-device-profile',
+      type: 'cloudflare:index/zeroTrustDeviceCustomProfile:ZeroTrustDeviceCustomProfile',
+      inputs: {
+        accountId: 'test-account',
+        name: 'iac-prod-ai-bot-device-profile',
+        description: 'Full WARP profile for AI bot guests enrolled via Service Token (auth-proxy and Cloudflare Mesh).',
+        enabled: true,
+        precedence: 100,
+        match: 'identity.service_token_uuid == "id-iac-prod-warp-ai-bot-service-token"',
+        allowModeSwitch: false,
+        allowUpdates: false,
+        allowedToLeave: true,
+        autoConnect: 0,
+        captivePortal: 180,
+        disableAutoFallback: false,
+        dnsSearchSuffixes: [],
+        excludes: [
+          { address: '10.0.0.0/8' },
+          { address: '100.64.0.0/11', description: 'CGNAT below Cloudflare Mesh 100.96.0.0/12' },
+          { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
+          { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
+          { address: '172.16.0.0/12' },
+          { address: '192.0.0.0/24' },
+          { address: '192.168.0.0/16' },
+          { address: '224.0.0.0/24' },
+          { address: '240.0.0.0/4' },
+          { address: '255.255.255.255/32', description: 'DHCP Broadcast' },
+          { address: 'fe80::/10', description: 'IPv6 Link Local' },
+          { address: 'fd00::/8' },
+          { address: 'ff01::/16' },
+          { address: 'ff02::/16' },
+          { address: 'ff03::/16' },
+          { address: 'ff04::/16' },
+          { address: 'ff05::/16' },
+        ],
+        excludeOfficeIps: false,
+        registerInterfaceIpWithDns: true,
+        sccmVpnBoundarySupport: false,
+        serviceModeV2: { mode: 'warp' },
+        supportUrl: '',
+        switchLocked: false,
+        tunnelProtocol: 'masque',
+        uninstallProtection: false,
+      },
+    }),
+  )
+  const profile = resources.find((resource) => resource.name === 'iac-prod-ai-bot-device-profile')
+  expect(profile?.inputs).not.toHaveProperty('includes')
+  expect(options.get('iac-prod-ai-bot-device-profile')).toEqual(expect.objectContaining({ protect: true }))
+  expect(options.get('iac-prod-ai-bot-device-profile')).not.toHaveProperty('import')
 })
 
 test('uses authorized native singleton initialization for the five existing device settings without a fake import', () => {
@@ -211,10 +260,10 @@ test('uses authorized native singleton initialization for the five existing devi
       inputs: {
         accountId: 'test-account',
         gatewayProxyEnabled: true,
-        gatewayUdpProxyEnabled: false,
+        gatewayUdpProxyEnabled: true,
         rootCertificateInstallationEnabled: true,
         disableForTime: 0,
-        useZtVirtualIp: false,
+        useZtVirtualIp: true,
       },
     }),
   )

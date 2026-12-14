@@ -15,3 +15,16 @@ export const fatedbOpenConnectorServiceToken = new cloudflare.ZeroTrustAccessSer
 
 export const fatedbOpenConnectorServiceTokenClientId = fatedbOpenConnectorServiceToken.clientId
 export const fatedbOpenConnectorServiceTokenClientSecret = pulumi.secret(fatedbOpenConnectorServiceToken.clientSecret)
+
+export const warpAiBotServiceToken = new cloudflare.ZeroTrustAccessServiceToken(
+  config.resourceName('warp-ai-bot-service-token'),
+  {
+    accountId: config.accountID,
+    duration: '8760h',
+    name: config.resourceName('warp-ai-bot'),
+  },
+  { protect: true },
+)
+
+export const warpAiBotServiceTokenClientId = warpAiBotServiceToken.clientId
+export const warpAiBotServiceTokenClientSecret = pulumi.secret(warpAiBotServiceToken.clientSecret)

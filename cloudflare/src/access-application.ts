@@ -1,6 +1,6 @@
 import * as cloudflare from '@pulumi/cloudflare'
 
-import { allowFatedbOpenConnectorServiceToken, allowPasskeys } from './access-policy.ts'
+import { allowFatedbOpenConnectorServiceToken, allowPasskeys, allowWarpAiBotServiceToken } from './access-policy.ts'
 import * as config from './config.ts'
 import { passkeys } from './identity-provider.ts'
 
@@ -108,6 +108,25 @@ export const fatedb = new cloudflare.ZeroTrustAccessApplication(
     type: 'self_hosted',
   },
   { protect: true },
+)
+
+// Existing Cloudflare One Client (WARP) device enrollment application.
+// Enforces passkey login for human devices and adds Service Auth for AI bot guests.
+export const warpDeviceEnrollment = new cloudflare.ZeroTrustAccessApplication(
+  config.resourceName('warp-device-enrollment'),
+  {
+    accountId: config.accountID,
+    allowedIdps: [passkeys.id],
+    autoRedirectToIdentity: false,
+    name: 'Warp Login App',
+    policies: [
+      { id: allowPasskeys.id, precedence: 1 },
+      { id: allowWarpAiBotServiceToken.id, precedence: 2 },
+    ],
+    sessionDuration: '24h',
+    type: 'warp',
+  },
+  { import: `accounts/${config.accountID}/deee2e7b-299f-4e83-9a4f-3658b7730d2b`, protect: true },
 )
 
 export const projektorAccessAudience = projektor.aud

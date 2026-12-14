@@ -65,7 +65,10 @@ beforeAll(async () => {
   })
 })
 
-afterAll(() => vi.unstubAllEnvs())
+afterAll(() => {
+  pulumi.runtime.setAllConfig({})
+  vi.unstubAllEnvs()
+})
 
 describe('Cloudflare program ownership', () => {
   test('registers native protected resources with unique identities', () => {

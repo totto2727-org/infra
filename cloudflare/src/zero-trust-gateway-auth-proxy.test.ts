@@ -27,6 +27,9 @@ let resolvedWorkerIds: {
 }
 let resolveWorkerId: typeof import('./zero-trust-gateway-auth-proxy.ts').resolveWorkerId
 
+const expectedServiceTokenIdentity = 'identity.email == "non_identity@totto2727.cloudflareaccess.com"'
+const expectedNonServiceTokenIdentity = 'identity.email != "non_identity@totto2727.cloudflareaccess.com"'
+
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
   await pulumi.runtime.setMocks(
@@ -101,6 +104,9 @@ beforeAll(async () => {
           resolve()
         }),
       ),
+      new Promise<void>((resolve) =>
+        module.gatewayAuthProxyNonServiceTokenDoNotInspectPolicy.urn.apply(() => resolve()),
+      ),
       new Promise<void>((resolve) => module.gatewayAuthProxyDoNotInspectPolicy.urn.apply(() => resolve())),
       new Promise<void>((resolve) => module.gatewayAuthProxyGithubForwardPolicy.urn.apply(() => resolve())),
       new Promise<void>((resolve) => module.gatewayAuthProxyFatedbForwardPolicy.urn.apply(() => resolve())),
@@ -113,7 +119,10 @@ beforeAll(async () => {
   })
 })
 
-afterAll(() => vi.unstubAllEnvs())
+afterAll(() => {
+  pulumi.runtime.setAllConfig({})
+  vi.unstubAllEnvs()
+})
 
 test('looks up all six auth-proxy immutable Worker IDs via a single getWorkers call', () => {
   expect(lookupCalls).toEqual([
@@ -136,6 +145,33 @@ test('looks up all six auth-proxy immutable Worker IDs via a single getWorkers c
   for (const id of Object.values(resolvedWorkerIds)) {
     expect(id).toMatch(/^[0-9a-f]{32}$/)
   }
+})
+
+test('declares a protected Do Not Inspect policy bypassing TLS decryption for all non-service-token devices', () => {
+  const nonServiceTokenPolicy = resources.find(
+    ({ name }) => name === 'iac-prod-gateway-auth-proxy-non-service-token-do-not-inspect',
+  )
+  expect(nonServiceTokenPolicy).toEqual(
+    expect.objectContaining({
+      custom: true,
+      name: 'iac-prod-gateway-auth-proxy-non-service-token-do-not-inspect',
+      type: 'cloudflare:index/zeroTrustGatewayPolicy:ZeroTrustGatewayPolicy',
+      inputs: {
+        accountId: 'test-account',
+        name: 'iac-prod-gateway-auth-proxy-non-service-token-do-not-inspect',
+        description: 'Skip TLS decryption for all HTTP traffic from non-service-token (human) devices.',
+        action: 'off',
+        enabled: true,
+        filters: ['http'],
+        identity: expectedNonServiceTokenIdentity,
+        precedence: 5,
+      },
+    }),
+  )
+  expect(nonServiceTokenPolicy?.inputs).not.toHaveProperty('traffic')
+  expect(options.get('iac-prod-gateway-auth-proxy-non-service-token-do-not-inspect')).toEqual(
+    expect.objectContaining({ protect: true }),
+  )
 })
 
 test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname negation covering all nine target hosts', () => {
@@ -225,6 +261,7 @@ test('declares six protected Forward HTTP policies routing each service to its d
           action: 'forward',
           enabled: true,
           filters: ['http'],
+          identity: expectedServiceTokenIdentity,
           precedence: expected.precedence,
           traffic: expected.traffic,
           ruleSettings: {

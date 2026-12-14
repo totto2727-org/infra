@@ -2,6 +2,12 @@ import * as cloudflare from '@pulumi/cloudflare'
 
 import * as config from './config.ts'
 
+// Cloudflare assigns `non_identity@<team-name>.cloudflareaccess.com` to devices
+// enrolled via a Service Token (Service Auth) policy.
+const serviceTokenEnrollmentEmail = 'non_identity@totto2727.cloudflareaccess.com'
+const serviceTokenIdentity = `identity.email == "${serviceTokenEnrollmentEmail}"`
+const nonServiceTokenIdentity = `identity.email != "${serviceTokenEnrollmentEmail}"`
+
 const authProxyGithubWorkerName = 'auth-proxy-github'
 const authProxyFatedbWorkerName = 'auth-proxy-fatedb'
 const authProxyCloudflareBrowserWorkerName = 'auth-proxy-cloudflare-browser'
@@ -78,6 +84,23 @@ export const authProxyProjektorWorkerId = workersCatalog.apply(({ results }) =>
   resolveWorkerId(results, authProxyProjektorWorkerName),
 )
 
+// Defense-in-depth: bypass TLS decryption for all human / non-service-token devices
+// so browser-enrolled devices are never inspected even if traffic reaches Gateway.
+export const gatewayAuthProxyNonServiceTokenDoNotInspectPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-non-service-token-do-not-inspect'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-non-service-token-do-not-inspect'),
+    description: 'Skip TLS decryption for all HTTP traffic from non-service-token (human) devices.',
+    action: 'off',
+    enabled: true,
+    filters: ['http'],
+    identity: nonServiceTokenIdentity,
+    precedence: 5,
+  },
+  { protect: true },
+)
+
 // Bypass TLS decryption for all hosts outside the nine auth-proxy target hosts.
 // Gateway evaluates Do Not Inspect ("off") policies before TLS decryption, so only
 // connection-level selectors like `http.conn.hostname` (SNI/host) are allowed here.
@@ -98,6 +121,7 @@ export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewa
 
 // Forward decrypted HTTPS traffic for each service to its dedicated single-service Worker.
 // Precedences 110–160 avoid colliding with the retired single-Worker policy (100) during cutover.
+// Scoped exclusively to Service Token enrolled AI bot devices.
 export const gatewayAuthProxyGithubForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
   config.resourceName('gateway-auth-proxy-github-forward'),
   {
@@ -107,6 +131,7 @@ export const gatewayAuthProxyGithubForwardPolicy = new cloudflare.ZeroTrustGatew
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: serviceTokenIdentity,
     precedence: 110,
     traffic: buildHostTraffic('http.request.host', githubAuthProxyHosts),
     ruleSettings: {
@@ -127,6 +152,7 @@ export const gatewayAuthProxyFatedbForwardPolicy = new cloudflare.ZeroTrustGatew
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: serviceTokenIdentity,
     precedence: 120,
     traffic: buildHostTraffic('http.request.host', fatedbAuthProxyHosts),
     ruleSettings: {
@@ -147,6 +173,7 @@ export const gatewayAuthProxyCloudflareBrowserForwardPolicy = new cloudflare.Zer
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: serviceTokenIdentity,
     precedence: 130,
     traffic: `http.request.host == "${cloudflareBrowserAuthProxyHost}"`,
     ruleSettings: {
@@ -167,6 +194,7 @@ export const gatewayAuthProxyContext7ForwardPolicy = new cloudflare.ZeroTrustGat
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: serviceTokenIdentity,
     precedence: 140,
     traffic: buildHostTraffic('http.request.host', context7AuthProxyHosts),
     ruleSettings: {
@@ -187,6 +215,7 @@ export const gatewayAuthProxyMonidForwardPolicy = new cloudflare.ZeroTrustGatewa
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: serviceTokenIdentity,
     precedence: 150,
     traffic: buildHostTraffic('http.request.host', monidAuthProxyHosts),
     ruleSettings: {
@@ -207,6 +236,7 @@ export const gatewayAuthProxyProjektorForwardPolicy = new cloudflare.ZeroTrustGa
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: serviceTokenIdentity,
     precedence: 160,
     traffic: buildHostTraffic('http.request.host', projektorAuthProxyHosts),
     ruleSettings: {
