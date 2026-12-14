@@ -1,11 +1,6 @@
 import * as cloudflare from '@pulumi/cloudflare'
 
-import {
-  allowFatedbOpenConnectorServiceToken,
-  allowPasskeys,
-  allowWarpAiBotServiceToken,
-  allowWarpEnrollmentEmails,
-} from './access-policy.ts'
+import { allowFatedbOpenConnectorServiceToken, allowPasskeys, allowWarpAiBotServiceToken } from './access-policy.ts'
 import * as config from './config.ts'
 import { passkeys } from './identity-provider.ts'
 
@@ -116,16 +111,16 @@ export const fatedb = new cloudflare.ZeroTrustAccessApplication(
 )
 
 // Existing Cloudflare One Client (WARP) device enrollment application.
-// Preserves interactive email login for human devices and adds Service Auth for AI bot guests.
+// Enforces passkey login for human devices and adds Service Auth for AI bot guests.
 export const warpDeviceEnrollment = new cloudflare.ZeroTrustAccessApplication(
   config.resourceName('warp-device-enrollment'),
   {
     accountId: config.accountID,
-    allowedIdps: [],
+    allowedIdps: [passkeys.id],
     autoRedirectToIdentity: false,
     name: 'Warp Login App',
     policies: [
-      { id: allowWarpEnrollmentEmails.id, precedence: 1 },
+      { id: allowPasskeys.id, precedence: 1 },
       { id: allowWarpAiBotServiceToken.id, precedence: 2 },
     ],
     sessionDuration: '24h',

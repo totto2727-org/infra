@@ -166,12 +166,12 @@ describe('Deployment Access applications', () => {
 
   test('removes SAML resources and keeps only passkey, FateDB, and WARP enrollment policies', () => {
     expect(resources.filter((resource) => resource.name.includes('saml'))).toEqual([])
-    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(4)
+    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(3)
     expect(resources.filter((resource) => resource.type === groupType)).toHaveLength(1)
     expect(resources.filter((resource) => resource.type === serviceTokenType)).toHaveLength(2)
   })
 
-  test('provisions a protected WARP AI bot service token and imports the WARP enrollment app with human + Service Auth policies', () => {
+  test('provisions a protected WARP AI bot service token and imports the WARP enrollment app with Passkeys + Service Auth policies', () => {
     const serviceToken = resources.find((resource) => resource.name === 'iac-prod-warp-ai-bot-service-token')
     expect(serviceToken?.type).toBe(serviceTokenType)
     expect(serviceToken?.inputs).toEqual({
@@ -181,17 +181,7 @@ describe('Deployment Access applications', () => {
     })
     expect(resourceOptions.get('iac-prod-warp-ai-bot-service-token')?.protect).toBe(true)
 
-    const humanPolicy = resources.find((resource) => resource.name === 'iac-prod-allow-warp-enrollment-emails')
-    expect(humanPolicy?.inputs).toEqual({
-      accountId: 'test-account',
-      decision: 'allow',
-      includes: [{ email: { email: 'kaihatu.totto2727@gmail.com' } }],
-      name: 'Allow emails: 2026/11/25',
-      sessionDuration: '24h',
-    })
-    expect(resourceOptions.get('iac-prod-allow-warp-enrollment-emails')).toEqual(
-      expect.objectContaining({ import: 'test-account/b9076324-091f-4809-870d-f9970ba66f57', protect: true }),
-    )
+    expect(resources.find((resource) => resource.name === 'iac-prod-allow-warp-enrollment-emails')).toBeUndefined()
 
     const botPolicy = resources.find((resource) => resource.name === 'iac-prod-allow-warp-ai-bot-service-token')
     expect(botPolicy?.inputs).toEqual({
@@ -205,11 +195,11 @@ describe('Deployment Access applications', () => {
     const warpApp = resources.find((resource) => resource.name === 'iac-prod-warp-device-enrollment')
     expect(warpApp?.inputs).toEqual({
       accountId: 'test-account',
-      allowedIdps: [],
+      allowedIdps: ['id-iac-prod-passkeys-identity-provider'],
       autoRedirectToIdentity: false,
       name: 'Warp Login App',
       policies: [
-        { id: 'id-iac-prod-allow-warp-enrollment-emails', precedence: 1 },
+        { id: 'id-iac-prod-must-authenticate-with-passkeys', precedence: 1 },
         { id: 'id-iac-prod-allow-warp-ai-bot-service-token', precedence: 2 },
       ],
       sessionDuration: '24h',

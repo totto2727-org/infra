@@ -50,7 +50,7 @@ Service credentials for `auth-proxy` are managed as Worker secrets on each dedic
 
 ## 3. Headless Linux AI Bot Enrollment (`mdm.xml`)
 
-Human / owner devices log in normally via browser and receive the Default Device Profile (Cloudflare Mesh `100.96.0.0/12` Include-only, bypassing `auth-proxy` and TLS inspection).
+Human / owner devices log in via Passkeys in the browser and receive the Default Device Profile (Cloudflare Mesh `100.96.0.0/12` Include-only, bypassing `auth-proxy` and TLS inspection).
 Headless Linux AI bot guests enroll with the `warp-ai-bot` Service Token so they match the full-WARP `ai-bot-device-profile` (`auth-proxy` + Cloudflare Mesh).
 
 1. After `just cloudflare-up`, read the Service Token credentials from Pulumi stack outputs (do not commit them):

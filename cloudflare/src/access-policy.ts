@@ -27,18 +27,6 @@ export const allowFatedbOpenConnectorServiceToken = new cloudflare.ZeroTrustAcce
   { protect: true },
 )
 
-export const allowWarpEnrollmentEmails = new cloudflare.ZeroTrustAccessPolicy(
-  config.resourceName('allow-warp-enrollment-emails'),
-  {
-    accountId: config.accountID,
-    decision: 'allow',
-    includes: [{ email: { email: 'kaihatu.totto2727@gmail.com' } }],
-    name: 'Allow emails: 2026/11/25',
-    sessionDuration: '24h',
-  },
-  { import: `${config.accountID}/b9076324-091f-4809-870d-f9970ba66f57`, protect: true },
-)
-
 export const allowWarpAiBotServiceToken = new cloudflare.ZeroTrustAccessPolicy(
   config.resourceName('allow-warp-ai-bot-service-token'),
   {
