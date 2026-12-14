@@ -47,10 +47,6 @@ export const totto2727OrgAuthProxyRepositoryName = org.authProxy.repository.name
 export const totto2727OrgAuthProxyRulesetId = org.authProxy.ruleset.id
 export const totto2727OrgAuthProxyVulnerabilityAlertId = org.authProxy.vulnerabilityAlerts.id
 
-export const totto2727OrgCPluginRepositoryName = org.cPlugin.repository.name
-export const totto2727OrgCPluginRulesetId = org.cPlugin.ruleset.id
-export const totto2727OrgCPluginVulnerabilityAlertId = org.cPlugin.vulnerabilityAlerts.id
-
 export const totto2727OrgCloudflareOsStarterRepositoryName = org.cloudflareOsStarter.repository.name
 export const totto2727OrgCloudflareOsStarterRulesetId = org.cloudflareOsStarter.ruleset.id
 export const totto2727OrgCloudflareOsStarterVulnerabilityAlertId = org.cloudflareOsStarter.vulnerabilityAlerts.id
@@ -201,7 +197,6 @@ export const totto2727OrgMoonNixVulnerabilityAlertId = org.moonNix.vulnerability
 
 export const totto2727OrgMoonbitOverlayRepositoryName = org.moonbitOverlay.repository.name
 export const totto2727OrgMoonbitOverlayRulesetId = org.moonbitOverlay.ruleset.id
-export const totto2727OrgMoonbitOverlayVulnerabilityAlertId = org.moonbitOverlay.vulnerabilityAlerts.id
 
 export const totto2727OrgUnkernelNixosRepositoryName = org.unkernelNixos.repository.name
 export const totto2727OrgUnkernelNixosRulesetId = org.unkernelNixos.ruleset.id

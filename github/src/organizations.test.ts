@@ -65,6 +65,7 @@ test('loads three organizations and explicit memberships without managing archiv
   }
   const repositories = resources.filter(({ type }) => type === 'github:index/repository:Repository')
   expect(resources.map(({ name }) => name)).not.toContain('repository-totto2727-org-any-collection')
+  expect(resources.map(({ name }) => name)).not.toContain('repository-totto2727-org-c-plugin')
   expect(resources.filter(({ type }) => type === 'github:index/team:Team')).toHaveLength(0)
   expect(resources.filter(({ type }) => type === 'github:index/teamMembers:TeamMembers')).toHaveLength(0)
   expect(resources.filter(({ type }) => type === 'github:index/teamRepository:TeamRepository')).toHaveLength(0)
@@ -98,7 +99,9 @@ test('loads three organizations and explicit memberships without managing archiv
     expect(logicalName).toBe(`repository-${owner}-${name}`)
     expectedOutputs[`${outputKey}RepositoryName`] = name
     expectedOutputs[`${outputKey}RulesetId`] = `id-default-branch-${owner}-${name}`
-    expectedOutputs[`${outputKey}VulnerabilityAlertId`] = `id-vulnerability-alerts-${owner}-${name}`
+    if (inputs['archived'] !== true) {
+      expectedOutputs[`${outputKey}VulnerabilityAlertId`] = `id-vulnerability-alerts-${owner}-${name}`
+    }
   }
   expect(outputs).toEqual(expectedOutputs)
   expect(resources.filter(({ type }) => type === 'github:index/repositoryRuleset:RepositoryRuleset')).toHaveLength(
@@ -106,7 +109,7 @@ test('loads three organizations and explicit memberships without managing archiv
   )
   expect(
     resources.filter(({ type }) => type === 'github:index/repositoryVulnerabilityAlerts:RepositoryVulnerabilityAlerts'),
-  ).toHaveLength(repositories.length)
+  ).toHaveLength(repositories.filter(({ inputs }) => inputs['archived'] !== true).length)
   expect(new Set(resources.map(({ name }) => name)).size).toBe(resources.length)
   expect(repositories.some(({ name }) => name.includes('archive'))).toBe(false)
   expect(

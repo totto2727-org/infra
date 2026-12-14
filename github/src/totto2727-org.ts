@@ -1,8 +1,9 @@
 import { defaultRequiredChecks } from './policy.ts'
-import { createRepositoryFactory } from './repository.ts'
+import { createArchivedRepositoryFactory, createRepositoryFactory } from './repository.ts'
 import { orgProvider } from './totto2727-org-provider.ts'
 
 const createRepository = createRepositoryFactory('totto2727-org', orgProvider)
+const createArchivedRepository = createArchivedRepositoryFactory('totto2727-org', orgProvider)
 
 export const alchemyWorkerd = createRepository(
   'alchemy-workerd',
@@ -61,10 +62,6 @@ export const authProxy = createRepository(
   defaultRequiredChecks,
   { import: 'auth-proxy' },
 )
-export const cPlugin = createRepository('c-plugin', {
-  description: 'A MoonBit CLI for managing agent plugins',
-  template: template('template-moonbit-simple'),
-})
 export const cloudflareOsStarter = createRepository(
   'cloudflare-os-starter',
   {
@@ -134,7 +131,7 @@ export const reylo = createRepository(
     fork: 'true',
     hasIssues: false,
     homepageUrl: 'https://reylo.dev',
-    sourceOwner: 'colinhacks',
+    sourceOwner: 'reylosql',
     sourceRepo: 'reylo',
   },
   ['SQLite and HCL on ubuntu-latest', 'SQLite and HCL on windows-latest', 'verify'],
@@ -146,7 +143,7 @@ export const syntreeMbt = createRepository(
     fork: 'true',
     hasIssues: false,
     sourceOwner: 'mizchi',
-    sourceRepo: 'syntree.mbt',
+    sourceRepo: 'syntree-mbt',
   },
   defaultRequiredChecks,
   { import: 'syntree.mbt' },
@@ -158,7 +155,7 @@ export const tuiMbt = createRepository(
     fork: 'true',
     hasIssues: false,
     sourceOwner: 'mizchi',
-    sourceRepo: 'tui.mbt',
+    sourceRepo: 'tui-mbt',
   },
   defaultRequiredChecks,
   { import: 'tui.mbt' },
@@ -319,7 +316,7 @@ export const moonNix = createRepository(
   [],
   { import: 'moon-nix' },
 )
-export const moonbitOverlay = createRepository(
+export const moonbitOverlay = createArchivedRepository(
   'moonbit-overlay',
   {
     description: 'Reproducible nix overlay of binary distributed MoonBit toolchains and LSP',

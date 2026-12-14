@@ -25,10 +25,10 @@ beforeAll(async () => {
   const { promise, resolve } = Promise.withResolvers<boolean>()
   pulumi
     .all(
-      Object.values(repositories).flatMap(({ repository, ruleset, vulnerabilityAlerts }) => [
-        repository.id,
-        ruleset.id,
-        vulnerabilityAlerts.id,
+      Object.values(repositories).flatMap((repo) => [
+        repo.repository.id,
+        repo.ruleset.id,
+        ...('vulnerabilityAlerts' in repo ? [repo.vulnerabilityAlerts.id] : []),
       ]),
     )
     .apply(() => {
@@ -115,7 +115,11 @@ test('adopts the existing public unkernel-nixos repository', () => {
   })
 })
 
-test.each(['syntree.mbt', 'tui.mbt', 'llm'])('adopts the existing public %s fork with its upstream source', (name) => {
+test.each([
+  { name: 'syntree.mbt', sourceRepo: 'syntree-mbt' },
+  { name: 'tui.mbt', sourceRepo: 'tui-mbt' },
+  { name: 'llm', sourceRepo: 'llm' },
+])('adopts the existing public $name fork with its upstream source', ({ name, sourceRepo }) => {
   const repository = resources.find((resource) => resource.name === `repository-totto2727-org-${name}`)
   expect(repository).toMatchObject({
     id: name,
@@ -124,11 +128,41 @@ test.each(['syntree.mbt', 'tui.mbt', 'llm'])('adopts the existing public %s fork
       fork: 'true',
       hasIssues: false,
       sourceOwner: 'mizchi',
-      sourceRepo: name,
+      sourceRepo,
       visibility: 'public',
     },
   })
   expect(repository?.inputs).not.toHaveProperty('template')
+})
+
+test('tracks the reylo fork under the reylosql upstream owner', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-reylo')
+  expect(repository?.inputs).toMatchObject({
+    name: 'reylo',
+    fork: 'true',
+    hasIssues: false,
+    sourceOwner: 'reylosql',
+    sourceRepo: 'reylo',
+    visibility: 'public',
+  })
+})
+
+test('tracks moonbit-overlay as an archived fork without vulnerability alerts', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-moonbit-overlay')
+  expect(repository?.inputs).toMatchObject({
+    name: 'moonbit-overlay',
+    archived: true,
+    fork: 'true',
+    hasIssues: false,
+    securityAndAnalysis: {
+      secretScanning: { status: 'enabled' },
+      secretScanningPushProtection: { status: 'disabled' },
+    },
+    sourceOwner: 'moonbit-community',
+    sourceRepo: 'moonbit-overlay',
+    visibility: 'public',
+  })
+  expect(resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-moonbit-overlay')).toBeUndefined()
 })
 
 test('adopts the public moon-nix fork without requiring a nonexistent CI check', () => {
