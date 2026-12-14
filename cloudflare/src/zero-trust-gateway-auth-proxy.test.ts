@@ -241,7 +241,7 @@ test('declares six protected Forward HTTP policies routing each service to its d
   expect(resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-forward')).toBeUndefined()
 })
 
-test('resolveWorkerId rejects missing, duplicate, non-immutable, or truncated Worker results', () => {
+test('resolveWorkerId rejects missing, duplicate, empty-ID, or truncated Worker results', () => {
   expect(() => resolveWorkerId([], 'auth-proxy-github')).toThrow(/found 0/)
   expect(() =>
     resolveWorkerId(
@@ -252,9 +252,7 @@ test('resolveWorkerId rejects missing, duplicate, non-immutable, or truncated Wo
       'auth-proxy-github',
     ),
   ).toThrow(/found 2/)
-  expect(() => resolveWorkerId([{ id: 'auth-proxy-github', name: 'auth-proxy-github' }], 'auth-proxy-github')).toThrow(
-    /immutable Worker ID/,
-  )
+  expect(() => resolveWorkerId([{ id: '', name: 'auth-proxy-github' }], 'auth-proxy-github')).toThrow(/nonempty ID/)
   expect(() =>
     resolveWorkerId(
       Array.from({ length: 1000 }, (_, index) => ({

@@ -9,7 +9,6 @@ const authProxyContext7WorkerName = 'auth-proxy-context7'
 const authProxyMonidWorkerName = 'auth-proxy-monid'
 const authProxyProjektorWorkerName = 'auth-proxy-projektor'
 const workerCatalogLimit = 1000
-const immutableWorkerIdPattern = /^[0-9a-f]{32}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const githubAuthProxyHosts = ['github.com', 'api.github.com', 'uploads.github.com'] as const
 const cloudflareBrowserAuthProxyHost = 'browser-api.totto2727.dev'
@@ -44,9 +43,6 @@ export function resolveWorkerId(
   const [match] = matches
   if (matches.length !== 1 || !match?.id) {
     throw new Error(`Expected exactly one Worker with a nonempty ID named ${name}; found ${matches.length}`)
-  }
-  if (!immutableWorkerIdPattern.test(match.id)) {
-    throw new Error(`Expected Worker ${name} to have an immutable Worker ID; got "${match.id}"`)
   }
   return match.id
 }
