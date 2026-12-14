@@ -25,10 +25,10 @@ beforeAll(async () => {
   const { promise, resolve } = Promise.withResolvers<boolean>()
   pulumi
     .all(
-      Object.values(repositories).flatMap((repo) => [
-        repo.repository.id,
-        repo.ruleset.id,
-        ...('vulnerabilityAlerts' in repo ? [repo.vulnerabilityAlerts.id] : []),
+      Object.values(repositories).flatMap(({ repository, ruleset, vulnerabilityAlerts }) => [
+        repository.id,
+        ruleset.id,
+        vulnerabilityAlerts.id,
       ]),
     )
     .apply(() => {
@@ -59,7 +59,6 @@ test.each([
   },
   { repository: 'x', contexts: ['verify'] },
   { repository: 'open-connector', contexts: ['Lint, Typecheck & Test'] },
-  { repository: 'moonbit-overlay', contexts: ['flake-check'] },
   { repository: 'unkernel-nixos', contexts: ['check-and-build'] },
 ])('requires the current $repository CI checks without weakening branch protection', ({ repository, contexts }) => {
   expect(resources.find(({ name }) => name === `default-branch-totto2727-org-${repository}`)?.inputs).toMatchObject({
@@ -145,24 +144,6 @@ test('tracks the reylo fork under the reylosql upstream owner', () => {
     sourceRepo: 'reylo',
     visibility: 'public',
   })
-})
-
-test('tracks moonbit-overlay as an archived fork without vulnerability alerts', () => {
-  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-moonbit-overlay')
-  expect(repository?.inputs).toMatchObject({
-    name: 'moonbit-overlay',
-    archived: true,
-    fork: 'true',
-    hasIssues: false,
-    securityAndAnalysis: {
-      secretScanning: { status: 'enabled' },
-      secretScanningPushProtection: { status: 'disabled' },
-    },
-    sourceOwner: 'moonbit-community',
-    sourceRepo: 'moonbit-overlay',
-    visibility: 'public',
-  })
-  expect(resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-moonbit-overlay')).toBeUndefined()
 })
 
 test('adopts the public moon-nix fork without requiring a nonexistent CI check', () => {

@@ -1,9 +1,8 @@
 import { defaultRequiredChecks } from './policy.ts'
-import { createArchivedRepositoryFactory, createRepositoryFactory } from './repository.ts'
+import { createRepositoryFactory } from './repository.ts'
 import { orgProvider } from './totto2727-org-provider.ts'
 
 const createRepository = createRepositoryFactory('totto2727-org', orgProvider)
-const createArchivedRepository = createArchivedRepositoryFactory('totto2727-org', orgProvider)
 
 export const alchemyWorkerd = createRepository(
   'alchemy-workerd',
@@ -315,17 +314,6 @@ export const moonNix = createRepository(
   },
   [],
   { import: 'moon-nix' },
-)
-export const moonbitOverlay = createArchivedRepository(
-  'moonbit-overlay',
-  {
-    description: 'Reproducible nix overlay of binary distributed MoonBit toolchains and LSP',
-    fork: 'true',
-    hasIssues: false,
-    sourceOwner: 'moonbit-community',
-    sourceRepo: 'moonbit-overlay',
-  },
-  ['flake-check'],
 )
 export const unkernelNixos = createRepository(
   'unkernel-nixos',

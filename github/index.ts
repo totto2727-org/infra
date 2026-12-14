@@ -195,9 +195,6 @@ export const totto2727OrgMoonNixRepositoryName = org.moonNix.repository.name
 export const totto2727OrgMoonNixRulesetId = org.moonNix.ruleset.id
 export const totto2727OrgMoonNixVulnerabilityAlertId = org.moonNix.vulnerabilityAlerts.id
 
-export const totto2727OrgMoonbitOverlayRepositoryName = org.moonbitOverlay.repository.name
-export const totto2727OrgMoonbitOverlayRulesetId = org.moonbitOverlay.ruleset.id
-
 export const totto2727OrgUnkernelNixosRepositoryName = org.unkernelNixos.repository.name
 export const totto2727OrgUnkernelNixosRulesetId = org.unkernelNixos.ruleset.id
 export const totto2727OrgUnkernelNixosVulnerabilityAlertId = org.unkernelNixos.vulnerabilityAlerts.id
