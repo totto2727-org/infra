@@ -65,6 +65,8 @@ test('loads three organizations and explicit memberships without managing archiv
   }
   const repositories = resources.filter(({ type }) => type === 'github:index/repository:Repository')
   expect(resources.map(({ name }) => name)).not.toContain('repository-totto2727-org-any-collection')
+  expect(resources.map(({ name }) => name)).not.toContain('repository-totto2727-org-c-plugin')
+  expect(resources.map(({ name }) => name)).not.toContain('repository-totto2727-org-moonbit-overlay')
   expect(resources.filter(({ type }) => type === 'github:index/team:Team')).toHaveLength(0)
   expect(resources.filter(({ type }) => type === 'github:index/teamMembers:TeamMembers')).toHaveLength(0)
   expect(resources.filter(({ type }) => type === 'github:index/teamRepository:TeamRepository')).toHaveLength(0)

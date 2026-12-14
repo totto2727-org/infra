@@ -59,7 +59,6 @@ test.each([
   },
   { repository: 'x', contexts: ['verify'] },
   { repository: 'open-connector', contexts: ['Lint, Typecheck & Test'] },
-  { repository: 'moonbit-overlay', contexts: ['flake-check'] },
   { repository: 'unkernel-nixos', contexts: ['check-and-build'] },
 ])('requires the current $repository CI checks without weakening branch protection', ({ repository, contexts }) => {
   expect(resources.find(({ name }) => name === `default-branch-totto2727-org-${repository}`)?.inputs).toMatchObject({
@@ -115,7 +114,11 @@ test('adopts the existing public unkernel-nixos repository', () => {
   })
 })
 
-test.each(['syntree.mbt', 'tui.mbt', 'llm'])('adopts the existing public %s fork with its upstream source', (name) => {
+test.each([
+  { name: 'syntree.mbt', sourceRepo: 'syntree-mbt' },
+  { name: 'tui.mbt', sourceRepo: 'tui-mbt' },
+  { name: 'llm', sourceRepo: 'llm' },
+])('adopts the existing public $name fork with its upstream source', ({ name, sourceRepo }) => {
   const repository = resources.find((resource) => resource.name === `repository-totto2727-org-${name}`)
   expect(repository).toMatchObject({
     id: name,
@@ -124,11 +127,23 @@ test.each(['syntree.mbt', 'tui.mbt', 'llm'])('adopts the existing public %s fork
       fork: 'true',
       hasIssues: false,
       sourceOwner: 'mizchi',
-      sourceRepo: name,
+      sourceRepo,
       visibility: 'public',
     },
   })
   expect(repository?.inputs).not.toHaveProperty('template')
+})
+
+test('tracks the reylo fork under the reylosql upstream owner', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-reylo')
+  expect(repository?.inputs).toMatchObject({
+    name: 'reylo',
+    fork: 'true',
+    hasIssues: false,
+    sourceOwner: 'reylosql',
+    sourceRepo: 'reylo',
+    visibility: 'public',
+  })
 })
 
 test('adopts the public moon-nix fork without requiring a nonexistent CI check', () => {
