@@ -60,6 +60,7 @@ test.each([
   { repository: 'x', contexts: ['verify'] },
   { repository: 'open-connector', contexts: ['Lint, Typecheck & Test'] },
   { repository: 'moonbit-overlay', contexts: ['flake-check'] },
+  { repository: 'unkernel-nixos', contexts: ['check-and-build'] },
 ])('requires the current $repository CI checks without weakening branch protection', ({ repository, contexts }) => {
   expect(resources.find(({ name }) => name === `default-branch-totto2727-org-${repository}`)?.inputs).toMatchObject({
     conditions: { refName: { excludes: [], includes: ['~DEFAULT_BRANCH'] } },
@@ -103,6 +104,14 @@ test('adopts the existing public fatedb repository', () => {
   expect(repository).toMatchObject({
     id: 'fatedb',
     inputs: { name: 'fatedb', visibility: 'public', hasIssues: true },
+  })
+})
+
+test('adopts the existing public unkernel-nixos repository', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-unkernel-nixos')
+  expect(repository).toMatchObject({
+    id: 'unkernel-nixos',
+    inputs: { name: 'unkernel-nixos', visibility: 'public', hasIssues: true },
   })
 })
 
