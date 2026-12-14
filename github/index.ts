@@ -203,6 +203,10 @@ export const totto2727OrgMoonbitOverlayRepositoryName = org.moonbitOverlay.repos
 export const totto2727OrgMoonbitOverlayRulesetId = org.moonbitOverlay.ruleset.id
 export const totto2727OrgMoonbitOverlayVulnerabilityAlertId = org.moonbitOverlay.vulnerabilityAlerts.id
 
+export const totto2727OrgUnkernelNixosRepositoryName = org.unkernelNixos.repository.name
+export const totto2727OrgUnkernelNixosRulesetId = org.unkernelNixos.ruleset.id
+export const totto2727OrgUnkernelNixosVulnerabilityAlertId = org.unkernelNixos.vulnerabilityAlerts.id
+
 export const totto2727DotfilesNixRepositoryName = dotfiles.nix.repository.name
 export const totto2727DotfilesNixRulesetId = dotfiles.nix.ruleset.id
 export const totto2727DotfilesNixVulnerabilityAlertId = dotfiles.nix.vulnerabilityAlerts.id

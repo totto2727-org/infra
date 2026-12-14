@@ -330,3 +330,12 @@ export const moonbitOverlay = createRepository(
   },
   ['flake-check'],
 )
+export const unkernelNixos = createRepository(
+  'unkernel-nixos',
+  {
+    description: 'Minimal NixOS (aarch64-linux, systemd) EROFS images for unkernel and unkernel-rs',
+    visibility: 'public',
+  },
+  ['check-and-build'],
+  { import: 'unkernel-nixos' },
+)
