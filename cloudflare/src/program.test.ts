@@ -7,9 +7,6 @@ const entrypointNames = new Set<string>()
 
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
-  pulumi.runtime.setAllConfig({ 'zeroTrust:hostMacSerialNumber': 'TEST-HOST-MAC-SERIAL' }, [
-    'zeroTrust:hostMacSerialNumber',
-  ])
   await pulumi.runtime.setMocks(
     {
       call: (args) => {

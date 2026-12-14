@@ -1,5 +1,2 @@
 environment:
   - cloudflare/production
-config:
-  zeroTrust:hostMacSerialNumber:
-    secure: AAABAO5uUyeZD5iG90I43F/pWZXXdTYVhJq6RKz36ySrKt7aSt+Uy5Ly

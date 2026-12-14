@@ -10,6 +10,7 @@ const groupType = 'cloudflare:index/zeroTrustAccessGroup:ZeroTrustAccessGroup'
 const resources: pulumi.runtime.MockResourceArgs[] = []
 const resourceOptions = new Map<string, pulumi.CustomResourceOptions>()
 let fatedbServiceTokenSecretOutput: pulumi.Output<string>
+let warpAiBotServiceTokenSecretOutput: pulumi.Output<string>
 let outputs: {
   cloudflareOsAccessAudience: string
   cloudflareOsAccessDomain: string
@@ -21,6 +22,8 @@ let outputs: {
   openConnectorAccessDomain: string
   projektorAccessAudience: string
   projektorAccessDomain: string
+  warpAiBotServiceTokenClientId: string
+  warpAiBotServiceTokenClientSecret: string
 }
 
 const mocks: pulumi.runtime.Mocks = {
@@ -64,9 +67,7 @@ const mocks: pulumi.runtime.Mocks = {
 
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
-  pulumi.runtime.setAllConfig({ 'zeroTrust:hostMacSerialNumber': 'TEST-HOST-MAC-SERIAL' }, [
-    'zeroTrust:hostMacSerialNumber',
-  ])
+  pulumi.runtime.setAllConfig({})
   await pulumi.runtime.setMocks(mocks, 'cloudflare', 'production')
 
   await pulumi.runtime.runInPulumiStack(async () => {
@@ -83,6 +84,7 @@ beforeAll(async () => {
     })
     const stack = await import('../index.ts')
     fatedbServiceTokenSecretOutput = stack.fatedbOpenConnectorServiceTokenClientSecret
+    warpAiBotServiceTokenSecretOutput = stack.warpAiBotServiceTokenClientSecret
     const { promise, resolve } = Promise.withResolvers<typeof outputs>()
     pulumi
       .output({
@@ -96,6 +98,8 @@ beforeAll(async () => {
         openConnectorAccessDomain: stack.openConnectorAccessDomain,
         projektorAccessAudience: stack.projektorAccessAudience,
         projektorAccessDomain: stack.projektorAccessDomain,
+        warpAiBotServiceTokenClientId: stack.warpAiBotServiceTokenClientId,
+        warpAiBotServiceTokenClientSecret: stack.warpAiBotServiceTokenClientSecret,
       })
       .apply((value) => {
         resolve(value)
@@ -160,11 +164,60 @@ describe('Deployment Access applications', () => {
     }
   })
 
-  test('removes SAML resources and keeps only the passkey and FateDB service-auth policies', () => {
+  test('removes SAML resources and keeps only passkey, FateDB, and WARP enrollment policies', () => {
     expect(resources.filter((resource) => resource.name.includes('saml'))).toEqual([])
-    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(2)
+    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(4)
     expect(resources.filter((resource) => resource.type === groupType)).toHaveLength(1)
-    expect(resources.filter((resource) => resource.type === serviceTokenType)).toHaveLength(1)
+    expect(resources.filter((resource) => resource.type === serviceTokenType)).toHaveLength(2)
+  })
+
+  test('provisions a protected WARP AI bot service token and imports the WARP enrollment app with human + Service Auth policies', () => {
+    const serviceToken = resources.find((resource) => resource.name === 'iac-prod-warp-ai-bot-service-token')
+    expect(serviceToken?.type).toBe(serviceTokenType)
+    expect(serviceToken?.inputs).toEqual({
+      accountId: 'test-account',
+      duration: '8760h',
+      name: 'iac-prod-warp-ai-bot',
+    })
+    expect(resourceOptions.get('iac-prod-warp-ai-bot-service-token')?.protect).toBe(true)
+
+    const humanPolicy = resources.find((resource) => resource.name === 'iac-prod-allow-warp-enrollment-emails')
+    expect(humanPolicy?.inputs).toEqual({
+      accountId: 'test-account',
+      decision: 'allow',
+      includes: [{ email: { email: 'kaihatu.totto2727@gmail.com' } }],
+      name: 'Allow emails: 2026/11/25',
+      sessionDuration: '24h',
+    })
+    expect(resourceOptions.get('iac-prod-allow-warp-enrollment-emails')).toEqual(
+      expect.objectContaining({ import: 'test-account/b9076324-091f-4809-870d-f9970ba66f57', protect: true }),
+    )
+
+    const botPolicy = resources.find((resource) => resource.name === 'iac-prod-allow-warp-ai-bot-service-token')
+    expect(botPolicy?.inputs).toEqual({
+      accountId: 'test-account',
+      decision: 'non_identity',
+      includes: [{ serviceToken: { tokenId: 'id-iac-prod-warp-ai-bot-service-token' } }],
+      name: 'iac-prod-allow-warp-ai-bot-service-token',
+    })
+    expect(resourceOptions.get('iac-prod-allow-warp-ai-bot-service-token')?.protect).toBe(true)
+
+    const warpApp = resources.find((resource) => resource.name === 'iac-prod-warp-device-enrollment')
+    expect(warpApp?.inputs).toEqual({
+      accountId: 'test-account',
+      allowedIdps: [],
+      autoRedirectToIdentity: false,
+      name: 'Warp Login App',
+      policies: [
+        { id: 'id-iac-prod-allow-warp-enrollment-emails', precedence: 1 },
+        { id: 'id-iac-prod-allow-warp-ai-bot-service-token', precedence: 2 },
+      ],
+      sessionDuration: '24h',
+      type: 'warp',
+    })
+    expect(resourceOptions.get('iac-prod-warp-device-enrollment')).toEqual(
+      expect.objectContaining({ import: 'accounts/test-account/deee2e7b-299f-4e83-9a4f-3658b7730d2b', protect: true }),
+    )
   })
 
   test('provisions a protected service token and non_identity policy for FateDB OpenConnector', () => {
@@ -248,7 +301,9 @@ describe('Deployment Access applications', () => {
     )) {
       expect(resourceOptions.get(resource.name)?.protect).toBe(true)
     }
-    for (const application of resources.filter((resource) => resource.type === applicationType)) {
+    for (const application of resources.filter(
+      (resource) => resource.type === applicationType && resource.inputs.type === 'self_hosted',
+    )) {
       expect(application.inputs).toMatchObject({ tags: tagNames })
     }
   })
@@ -265,7 +320,10 @@ describe('Deployment Access applications', () => {
       openConnectorAccessDomain: 'open-connector.totto2727.dev',
       projektorAccessAudience: 'aud-iac-prod-projektor',
       projektorAccessDomain: 'projektor.totto2727.dev',
+      warpAiBotServiceTokenClientId: 'client-id-iac-prod-warp-ai-bot-service-token',
+      warpAiBotServiceTokenClientSecret: 'client-secret-iac-prod-warp-ai-bot-service-token',
     })
     expect(await pulumi.isSecret(fatedbServiceTokenSecretOutput)).toBe(true)
+    expect(await pulumi.isSecret(warpAiBotServiceTokenSecretOutput)).toBe(true)
   })
 })

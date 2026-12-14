@@ -47,9 +47,42 @@ values:
 
 Deploy the six `auth-proxy` Workers (`auth-proxy-github`, `auth-proxy-fatedb`, `auth-proxy-cloudflare-browser`, `auth-proxy-context7`, `auth-proxy-monid`, `auth-proxy-projektor`) before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorkers` can resolve their immutable IDs.
 Service credentials for `auth-proxy` are managed as Worker secrets on each dedicated service Worker (`auth-proxy-fatedb` has no secrets), not in this stack.
-The host Mac hardware serial number used to exclude it from `auth-proxy` Gateway policies is stored as an encrypted Pulumi secret (`zeroTrust:hostMacSerialNumber` in `cloudflare/Pulumi.production.yaml`), never in plaintext.
 
-## 3. Deploy
+## 3. Headless Linux AI Bot Enrollment (`mdm.xml`)
+
+Human / owner devices log in normally via browser and receive the Default Device Profile (Cloudflare Mesh `100.96.0.0/12` Include-only, bypassing `auth-proxy` and TLS inspection).
+Headless Linux AI bot guests enroll with the `warp-ai-bot` Service Token so they match the full-WARP `ai-bot-device-profile` (`auth-proxy` + Cloudflare Mesh).
+
+1. After `just cloudflare-up`, read the Service Token credentials from Pulumi stack outputs (do not commit them):
+
+   ```bash
+   pulumi stack output --cwd cloudflare warpAiBotServiceTokenClientId
+   pulumi stack output --cwd cloudflare --show-secrets warpAiBotServiceTokenClientSecret
+   ```
+
+2. On the headless Linux guest, write `/var/lib/cloudflare-warp/mdm.xml` owned by `root:root` with mode `0600` (replacing the placeholders with the stack output values):
+
+   ```bash
+   sudo install -d -m 0755 /var/lib/cloudflare-warp
+   sudo tee /var/lib/cloudflare-warp/mdm.xml > /dev/null <<'EOF'
+   <dict>
+     <key>organization</key>
+     <string>totto2727</string>
+     <key>auth_client_id</key>
+     <string><WARP_AI_BOT_SERVICE_TOKEN_CLIENT_ID></string>
+     <key>auth_client_secret</key>
+     <string><WARP_AI_BOT_SERVICE_TOKEN_CLIENT_SECRET></string>
+     <key>service_mode</key>
+     <string>warp</string>
+   </dict>
+   EOF
+   sudo chown root:root /var/lib/cloudflare-warp/mdm.xml
+   sudo chmod 0600 /var/lib/cloudflare-warp/mdm.xml
+   ```
+
+3. Restart or reconnect the WARP daemon (`sudo systemctl restart warp-svc && warp-cli status`) and verify that `warp-cli settings` reports the `iac-prod-ai-bot-device-profile` profile and a `100.96.x.x` Mesh IP.
+
+## 4. Deploy
 
 For initial adoption, follow the [adoption workflow](./managed-settings.md#adoption-workflow) before running `up`.
 A `cf` OAuth grant does not change the API token in Pulumi ESC.
