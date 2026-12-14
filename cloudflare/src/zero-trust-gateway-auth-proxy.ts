@@ -6,7 +6,7 @@ import * as config from './config.ts'
 // enrolled via a Service Token (Service Auth) policy.
 const serviceTokenEnrollmentEmail = 'non_identity@totto2727.cloudflareaccess.com'
 const serviceTokenIdentity = `identity.email == "${serviceTokenEnrollmentEmail}"`
-const nonServiceTokenIdentity = `identity.email != "${serviceTokenEnrollmentEmail}"`
+const nonServiceTokenIdentity = `not (identity.email in {"${serviceTokenEnrollmentEmail}"})`
 
 const authProxyGithubWorkerName = 'auth-proxy-github'
 const authProxyFatedbWorkerName = 'auth-proxy-fatedb'

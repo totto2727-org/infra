@@ -28,7 +28,7 @@ let resolvedWorkerIds: {
 let resolveWorkerId: typeof import('./zero-trust-gateway-auth-proxy.ts').resolveWorkerId
 
 const expectedServiceTokenIdentity = 'identity.email == "non_identity@totto2727.cloudflareaccess.com"'
-const expectedNonServiceTokenIdentity = 'identity.email != "non_identity@totto2727.cloudflareaccess.com"'
+const expectedNonServiceTokenIdentity = 'not (identity.email in {"non_identity@totto2727.cloudflareaccess.com"})'
 
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
@@ -168,6 +168,7 @@ test('declares a protected Do Not Inspect policy bypassing TLS decryption for al
       },
     }),
   )
+  expect(nonServiceTokenPolicy?.inputs.identity).not.toContain('!=')
   expect(nonServiceTokenPolicy?.inputs).not.toHaveProperty('traffic')
   expect(options.get('iac-prod-gateway-auth-proxy-non-service-token-do-not-inspect')).toEqual(
     expect.objectContaining({ protect: true }),
