@@ -16,7 +16,16 @@ beforeAll(async () => {
           case 'cloudflare:index/getResourceGroups:getResourceGroups':
             return { results: [{ name: 'com.cloudflare.api.account.test-account', id: 'program-resource-group' }] }
           case 'cloudflare:index/getWorkers:getWorkers':
-            return { results: [{ id: '0123456789abcdef0123456789abcdef', name: 'auth-proxy' }] }
+            return {
+              results: [
+                { id: '0123456789abcdef0123456789abcdef', name: 'auth-proxy-github' },
+                { id: '11111111111111111111111111111111', name: 'auth-proxy-fatedb' },
+                { id: '22222222222222222222222222222222', name: 'auth-proxy-cloudflare-browser' },
+                { id: '33333333333333333333333333333333', name: 'auth-proxy-context7' },
+                { id: '44444444444444444444444444444444', name: 'auth-proxy-monid' },
+                { id: '55555555555555555555555555555555', name: 'auth-proxy-projektor' },
+              ],
+            }
           default:
             throw new Error(`Unexpected provider invocation: ${args.token}`)
         }
@@ -101,6 +110,7 @@ describe('Cloudflare program ownership', () => {
     expect(dns.map(({ inputs }) => ({ name: inputs.name, type: inputs.type }))).toEqual([
       { name: '_dmarc.totto2727.dev', type: 'TXT' },
       { name: 'fatedb-api.totto2727.dev', type: 'AAAA' },
+      { name: 'browser-api.totto2727.dev', type: 'AAAA' },
     ])
     expect(resources.filter(({ type }) => type === 'cloudflare:index/emailRoutingDns:EmailRoutingDns')).toHaveLength(2)
     expect(new Set(dns.map(({ inputs }) => `${String(inputs.name)}/${String(inputs.type)}`)).size).toBe(dns.length)

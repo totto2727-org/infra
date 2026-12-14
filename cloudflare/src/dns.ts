@@ -17,13 +17,30 @@ export const dmarc = new cloudflare.DnsRecord(
 )
 
 // Placeholder proxied discard-only record (RFC 6666 100::) so WARP clients resolve
-// fatedb-api.totto2727.dev and hit Gateway Forward -> auth-proxy Service Binding,
+// fatedb-api.totto2727.dev and hit Gateway Forward -> auth-proxy-fatedb Service Binding,
 // while direct public internet traffic has no origin or Worker route to FateDB.
 export const fatedbApiDns = new cloudflare.DnsRecord(
   resourceName('dns-fatedb-api'),
   {
     zoneId: zoneID,
     name: 'fatedb-api.totto2727.dev',
+    type: 'AAAA',
+    content: '100::',
+    ttl: 1,
+    proxied: true,
+    tags: [],
+  },
+  { protect: true },
+)
+
+// Placeholder proxied discard-only record (RFC 6666 100::) so WARP clients resolve
+// browser-api.totto2727.dev and hit Gateway Forward -> auth-proxy-cloudflare-browser,
+// which forwards directly to api.cloudflare.com without decrypting api.cloudflare.com.
+export const browserApiDns = new cloudflare.DnsRecord(
+  resourceName('dns-browser-api'),
+  {
+    zoneId: zoneID,
+    name: 'browser-api.totto2727.dev',
     type: 'AAAA',
     content: '100::',
     ttl: 1,

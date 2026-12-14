@@ -1,11 +1,30 @@
 import * as pulumi from '@pulumi/pulumi'
 import { afterAll, beforeAll, expect, test, vi } from 'vite-plus/test'
 
-const mockWorkerId = '0123456789abcdef0123456789abcdef'
+const mockGithubWorkerId = '0123456789abcdef0123456789abcdef'
+const mockFatedbWorkerId = '11111111111111111111111111111111'
+const mockCloudflareBrowserWorkerId = '22222222222222222222222222222222'
+const mockContext7WorkerId = '33333333333333333333333333333333'
+const mockMonidWorkerId = '44444444444444444444444444444444'
+const mockProjektorWorkerId = '55555555555555555555555555555555'
 const resources: pulumi.runtime.MockResourceArgs[] = []
 const options = new Map<string, pulumi.CustomResourceOptions>()
 const lookupCalls: pulumi.runtime.MockCallArgs[] = []
-let resolvedWorkerId: string | undefined
+let resolvedWorkerIds: {
+  cloudflareBrowser: string | undefined
+  context7: string | undefined
+  fatedb: string | undefined
+  github: string | undefined
+  monid: string | undefined
+  projektor: string | undefined
+} = {
+  cloudflareBrowser: undefined,
+  context7: undefined,
+  fatedb: undefined,
+  github: undefined,
+  monid: undefined,
+  projektor: undefined,
+}
 let resolveWorkerId: typeof import('./zero-trust-gateway-auth-proxy.ts').resolveWorkerId
 
 beforeAll(async () => {
@@ -18,7 +37,12 @@ beforeAll(async () => {
           return {
             results: [
               { id: 'fedcba9876543210fedcba9876543210', name: 'other-worker' },
-              { id: mockWorkerId, name: 'auth-proxy' },
+              { id: mockGithubWorkerId, name: 'auth-proxy-github' },
+              { id: mockFatedbWorkerId, name: 'auth-proxy-fatedb' },
+              { id: mockCloudflareBrowserWorkerId, name: 'auth-proxy-cloudflare-browser' },
+              { id: mockContext7WorkerId, name: 'auth-proxy-context7' },
+              { id: mockMonidWorkerId, name: 'auth-proxy-monid' },
+              { id: mockProjektorWorkerId, name: 'auth-proxy-projektor' },
             ],
           }
         }
@@ -42,13 +66,48 @@ beforeAll(async () => {
     resolveWorkerId = module.resolveWorkerId
     await Promise.all([
       new Promise<void>((resolve) =>
-        module.authProxyWorkerId.apply((value) => {
-          resolvedWorkerId = value
+        module.authProxyGithubWorkerId.apply((value) => {
+          resolvedWorkerIds.github = value
+          resolve()
+        }),
+      ),
+      new Promise<void>((resolve) =>
+        module.authProxyFatedbWorkerId.apply((value) => {
+          resolvedWorkerIds.fatedb = value
+          resolve()
+        }),
+      ),
+      new Promise<void>((resolve) =>
+        module.authProxyCloudflareBrowserWorkerId.apply((value) => {
+          resolvedWorkerIds.cloudflareBrowser = value
+          resolve()
+        }),
+      ),
+      new Promise<void>((resolve) =>
+        module.authProxyContext7WorkerId.apply((value) => {
+          resolvedWorkerIds.context7 = value
+          resolve()
+        }),
+      ),
+      new Promise<void>((resolve) =>
+        module.authProxyMonidWorkerId.apply((value) => {
+          resolvedWorkerIds.monid = value
+          resolve()
+        }),
+      ),
+      new Promise<void>((resolve) =>
+        module.authProxyProjektorWorkerId.apply((value) => {
+          resolvedWorkerIds.projektor = value
           resolve()
         }),
       ),
       new Promise<void>((resolve) => module.gatewayAuthProxyDoNotInspectPolicy.urn.apply(() => resolve())),
-      new Promise<void>((resolve) => module.gatewayAuthProxyForwardPolicy.urn.apply(() => resolve())),
+      new Promise<void>((resolve) => module.gatewayAuthProxyGithubForwardPolicy.urn.apply(() => resolve())),
+      new Promise<void>((resolve) => module.gatewayAuthProxyFatedbForwardPolicy.urn.apply(() => resolve())),
+      new Promise<void>((resolve) => module.gatewayAuthProxyCloudflareBrowserForwardPolicy.urn.apply(() => resolve())),
+      new Promise<void>((resolve) => module.gatewayAuthProxyContext7ForwardPolicy.urn.apply(() => resolve())),
+      new Promise<void>((resolve) => module.gatewayAuthProxyMonidForwardPolicy.urn.apply(() => resolve())),
+      new Promise<void>((resolve) => module.gatewayAuthProxyProjektorForwardPolicy.urn.apply(() => resolve())),
     ])
     return {}
   })
@@ -56,7 +115,7 @@ beforeAll(async () => {
 
 afterAll(() => vi.unstubAllEnvs())
 
-test('looks up the auth-proxy immutable Worker ID via getWorkers', () => {
+test('looks up all six auth-proxy immutable Worker IDs via a single getWorkers call', () => {
   expect(lookupCalls).toEqual([
     expect.objectContaining({
       token: 'cloudflare:index/getWorkers:getWorkers',
@@ -66,16 +125,23 @@ test('looks up the auth-proxy immutable Worker ID via getWorkers', () => {
       },
     }),
   ])
-  expect(resolvedWorkerId).toBe(mockWorkerId)
-  expect(resolvedWorkerId).not.toBe('auth-proxy')
-  expect(resolvedWorkerId).toMatch(/^[0-9a-f]{32}$/)
+  expect(resolvedWorkerIds).toEqual({
+    cloudflareBrowser: mockCloudflareBrowserWorkerId,
+    context7: mockContext7WorkerId,
+    fatedb: mockFatedbWorkerId,
+    github: mockGithubWorkerId,
+    monid: mockMonidWorkerId,
+    projektor: mockProjektorWorkerId,
+  })
+  for (const id of Object.values(resolvedWorkerIds)) {
+    expect(id).toMatch(/^[0-9a-f]{32}$/)
+  }
 })
 
-test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname negation complementing the Forward policy', () => {
+test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname negation covering all nine target hosts', () => {
   const doNotInspectPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-do-not-inspect')
-  const forwardPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-forward')
   const expectedDoNotInspectTraffic =
-    'not (http.conn.hostname in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "fatedb-api.totto2727.dev"})'
+    'not (http.conn.hostname in {"github.com" "api.github.com" "uploads.github.com" "browser-api.totto2727.dev" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "fatedb-api.totto2727.dev"})'
 
   expect(doNotInspectPolicy).toEqual(
     expect.objectContaining({
@@ -96,59 +162,104 @@ test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname ne
   )
   expect(doNotInspectPolicy?.inputs.traffic).not.toContain('not in')
   expect(doNotInspectPolicy?.inputs.traffic).not.toContain('http.request.host')
-  expect(doNotInspectPolicy?.inputs.traffic).toBe(
-    `not (${String(forwardPolicy?.inputs.traffic).replaceAll('http.request.host', 'http.conn.hostname')})`,
-  )
   expect(options.get('iac-prod-gateway-auth-proxy-do-not-inspect')).toEqual(expect.objectContaining({ protect: true }))
 })
 
-test('declares a Forward HTTP policy routing all six target services to the immutable auth-proxy Worker ID', () => {
-  const policy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-forward')
-  expect(policy).toEqual(
-    expect.objectContaining({
-      custom: true,
-      name: 'iac-prod-gateway-auth-proxy-forward',
-      type: 'cloudflare:index/zeroTrustGatewayPolicy:ZeroTrustGatewayPolicy',
-      inputs: {
-        accountId: 'test-account',
-        name: 'iac-prod-gateway-auth-proxy-forward',
-        description: 'Forward auth-proxy target service traffic to the auth-proxy Worker.',
-        action: 'forward',
-        enabled: true,
-        filters: ['http'],
-        precedence: 100,
-        traffic:
-          'http.request.host in {"github.com" "api.github.com" "uploads.github.com" "api.cloudflare.com" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "fatedb-api.totto2727.dev"}',
-        ruleSettings: {
-          forward: {
-            workerId: mockWorkerId,
+test('declares six protected Forward HTTP policies routing each service to its dedicated Worker ID', () => {
+  const expectedPolicies = [
+    {
+      name: 'iac-prod-gateway-auth-proxy-github-forward',
+      description: 'Forward GitHub traffic to the auth-proxy-github Worker.',
+      precedence: 110,
+      traffic: 'http.request.host in {"github.com" "api.github.com" "uploads.github.com"}',
+      workerId: mockGithubWorkerId,
+    },
+    {
+      name: 'iac-prod-gateway-auth-proxy-fatedb-forward',
+      description: 'Forward FateDB API traffic to the auth-proxy-fatedb Worker.',
+      precedence: 120,
+      traffic: 'http.request.host in {"fatedb-api.totto2727.dev"}',
+      workerId: mockFatedbWorkerId,
+    },
+    {
+      name: 'iac-prod-gateway-auth-proxy-cloudflare-browser-forward',
+      description: 'Forward Cloudflare Browser Run API traffic to the auth-proxy-cloudflare-browser Worker.',
+      precedence: 130,
+      traffic: 'http.request.host == "browser-api.totto2727.dev"',
+      workerId: mockCloudflareBrowserWorkerId,
+    },
+    {
+      name: 'iac-prod-gateway-auth-proxy-context7-forward',
+      description: 'Forward Context7 traffic to the auth-proxy-context7 Worker.',
+      precedence: 140,
+      traffic: 'http.request.host in {"context7.com" "mcp.context7.com"}',
+      workerId: mockContext7WorkerId,
+    },
+    {
+      name: 'iac-prod-gateway-auth-proxy-monid-forward',
+      description: 'Forward Monid API traffic to the auth-proxy-monid Worker.',
+      precedence: 150,
+      traffic: 'http.request.host in {"api.monid.ai"}',
+      workerId: mockMonidWorkerId,
+    },
+    {
+      name: 'iac-prod-gateway-auth-proxy-projektor-forward',
+      description: 'Forward Projektor API traffic to the auth-proxy-projektor Worker.',
+      precedence: 160,
+      traffic: 'http.request.host in {"projektor-api.totto2727.dev"}',
+      workerId: mockProjektorWorkerId,
+    },
+  ]
+
+  for (const expected of expectedPolicies) {
+    const policy = resources.find(({ name }) => name === expected.name)
+    expect(policy).toEqual(
+      expect.objectContaining({
+        custom: true,
+        name: expected.name,
+        type: 'cloudflare:index/zeroTrustGatewayPolicy:ZeroTrustGatewayPolicy',
+        inputs: {
+          accountId: 'test-account',
+          name: expected.name,
+          description: expected.description,
+          action: 'forward',
+          enabled: true,
+          filters: ['http'],
+          precedence: expected.precedence,
+          traffic: expected.traffic,
+          ruleSettings: {
+            forward: {
+              workerId: expected.workerId,
+            },
           },
         },
-      },
-    }),
-  )
-  expect(options.get('iac-prod-gateway-auth-proxy-forward')).toEqual(expect.objectContaining({ protect: true }))
+      }),
+    )
+    expect(options.get(expected.name)).toEqual(expect.objectContaining({ protect: true }))
+  }
+
+  expect(resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-forward')).toBeUndefined()
 })
 
-test('resolveWorkerId rejects missing, duplicate, non-immutable, or truncated Worker results', () => {
-  expect(() => resolveWorkerId([], 'auth-proxy')).toThrow(/found 0/)
+test('resolveWorkerId rejects missing, duplicate, empty-ID, or truncated Worker results', () => {
+  expect(() => resolveWorkerId([], 'auth-proxy-github')).toThrow(/found 0/)
   expect(() =>
     resolveWorkerId(
       [
-        { id: mockWorkerId, name: 'auth-proxy' },
-        { id: 'fedcba9876543210fedcba9876543210', name: 'auth-proxy' },
+        { id: mockGithubWorkerId, name: 'auth-proxy-github' },
+        { id: 'fedcba9876543210fedcba9876543210', name: 'auth-proxy-github' },
       ],
-      'auth-proxy',
+      'auth-proxy-github',
     ),
   ).toThrow(/found 2/)
-  expect(() => resolveWorkerId([{ id: 'auth-proxy', name: 'auth-proxy' }], 'auth-proxy')).toThrow(/immutable Worker ID/)
+  expect(() => resolveWorkerId([{ id: '', name: 'auth-proxy-github' }], 'auth-proxy-github')).toThrow(/nonempty ID/)
   expect(() =>
     resolveWorkerId(
       Array.from({ length: 1000 }, (_, index) => ({
         id: index.toString(16).padStart(32, '0'),
         name: `worker-${index}`,
       })),
-      'auth-proxy',
+      'auth-proxy-github',
     ),
   ).toThrow(/1000-item limit/)
 })

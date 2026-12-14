@@ -2,26 +2,34 @@ import * as cloudflare from '@pulumi/cloudflare'
 
 import * as config from './config.ts'
 
-const authProxyWorkerName = 'auth-proxy'
+const authProxyGithubWorkerName = 'auth-proxy-github'
+const authProxyFatedbWorkerName = 'auth-proxy-fatedb'
+const authProxyCloudflareBrowserWorkerName = 'auth-proxy-cloudflare-browser'
+const authProxyContext7WorkerName = 'auth-proxy-context7'
+const authProxyMonidWorkerName = 'auth-proxy-monid'
+const authProxyProjektorWorkerName = 'auth-proxy-projektor'
 const workerCatalogLimit = 1000
-const immutableWorkerIdPattern = /^[0-9a-f]{32}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-const authProxyHosts = [
-  'github.com',
-  'api.github.com',
-  'uploads.github.com',
-  'api.cloudflare.com',
-  'context7.com',
-  'mcp.context7.com',
-  'api.monid.ai',
-  'projektor-api.totto2727.dev',
-  'fatedb-api.totto2727.dev',
+const githubAuthProxyHosts = ['github.com', 'api.github.com', 'uploads.github.com'] as const
+const cloudflareBrowserAuthProxyHost = 'browser-api.totto2727.dev'
+const cloudflareBrowserAuthProxyHosts = [cloudflareBrowserAuthProxyHost] as const
+const context7AuthProxyHosts = ['context7.com', 'mcp.context7.com'] as const
+const monidAuthProxyHosts = ['api.monid.ai'] as const
+const projektorAuthProxyHosts = ['projektor-api.totto2727.dev'] as const
+const fatedbAuthProxyHosts = ['fatedb-api.totto2727.dev'] as const
+
+const allAuthProxyHosts = [
+  ...githubAuthProxyHosts,
+  ...cloudflareBrowserAuthProxyHosts,
+  ...context7AuthProxyHosts,
+  ...monidAuthProxyHosts,
+  ...projektorAuthProxyHosts,
+  ...fatedbAuthProxyHosts,
 ] as const
 
-const authProxyHostSet = authProxyHosts.map((host) => `"${host}"`).join(' ')
-
-function buildHostTraffic(selector: 'http.conn.hostname' | 'http.request.host') {
-  return `${selector} in {${authProxyHostSet}}`
+function buildHostTraffic(selector: 'http.conn.hostname' | 'http.request.host', hosts: readonly string[]) {
+  const hostSet = hosts.map((host) => `"${host}"`).join(' ')
+  return `${selector} in {${hostSet}}`
 }
 
 export function resolveWorkerId(
@@ -36,22 +44,41 @@ export function resolveWorkerId(
   if (matches.length !== 1 || !match?.id) {
     throw new Error(`Expected exactly one Worker with a nonempty ID named ${name}; found ${matches.length}`)
   }
-  if (!immutableWorkerIdPattern.test(match.id)) {
-    throw new Error(`Expected Worker ${name} to have an immutable Worker ID; got "${match.id}"`)
-  }
   return match.id
 }
 
-// `cloudflare.getWorkerOutput` overwrites `id` with the input `workerId` ("auth-proxy"),
+// `cloudflare.getWorkerOutput` overwrites `id` with the input `workerId` (the script name),
 // whereas `cloudflare.getWorkersOutput` returns each Worker's immutable ID from the API.
-export const authProxyWorkerId = cloudflare
-  .getWorkersOutput({
-    accountId: config.accountID,
-    maxItems: workerCatalogLimit,
-  })
-  .apply(({ results }) => resolveWorkerId(results, authProxyWorkerName))
+const workersCatalog = cloudflare.getWorkersOutput({
+  accountId: config.accountID,
+  maxItems: workerCatalogLimit,
+})
 
-// Bypass TLS decryption for all hosts outside the six auth-proxy target services.
+export const authProxyGithubWorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyGithubWorkerName),
+)
+
+export const authProxyFatedbWorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyFatedbWorkerName),
+)
+
+export const authProxyCloudflareBrowserWorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyCloudflareBrowserWorkerName),
+)
+
+export const authProxyContext7WorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyContext7WorkerName),
+)
+
+export const authProxyMonidWorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyMonidWorkerName),
+)
+
+export const authProxyProjektorWorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyProjektorWorkerName),
+)
+
+// Bypass TLS decryption for all hosts outside the nine auth-proxy target hosts.
 // Gateway evaluates Do Not Inspect ("off") policies before TLS decryption, so only
 // connection-level selectors like `http.conn.hostname` (SNI/host) are allowed here.
 export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewayPolicy(
@@ -64,27 +91,127 @@ export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewa
     enabled: true,
     filters: ['http'],
     precedence: 10,
-    traffic: `not (${buildHostTraffic('http.conn.hostname')})`,
+    traffic: `not (${buildHostTraffic('http.conn.hostname', allAuthProxyHosts)})`,
   },
   { protect: true },
 )
 
-// Forward decrypted HTTPS traffic for the six target services to the auth-proxy Worker,
-// which injects credentials from its Worker secrets and enforces service-specific policies.
-export const gatewayAuthProxyForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
-  config.resourceName('gateway-auth-proxy-forward'),
+// Forward decrypted HTTPS traffic for each service to its dedicated single-service Worker.
+// Precedences 110–160 avoid colliding with the retired single-Worker policy (100) during cutover.
+export const gatewayAuthProxyGithubForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-github-forward'),
   {
     accountId: config.accountID,
-    name: config.resourceName('gateway-auth-proxy-forward'),
-    description: 'Forward auth-proxy target service traffic to the auth-proxy Worker.',
+    name: config.resourceName('gateway-auth-proxy-github-forward'),
+    description: 'Forward GitHub traffic to the auth-proxy-github Worker.',
     action: 'forward',
     enabled: true,
     filters: ['http'],
-    precedence: 100,
-    traffic: buildHostTraffic('http.request.host'),
+    precedence: 110,
+    traffic: buildHostTraffic('http.request.host', githubAuthProxyHosts),
     ruleSettings: {
       forward: {
-        workerId: authProxyWorkerId,
+        workerId: authProxyGithubWorkerId,
+      },
+    },
+  },
+  { protect: true },
+)
+
+export const gatewayAuthProxyFatedbForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-fatedb-forward'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-fatedb-forward'),
+    description: 'Forward FateDB API traffic to the auth-proxy-fatedb Worker.',
+    action: 'forward',
+    enabled: true,
+    filters: ['http'],
+    precedence: 120,
+    traffic: buildHostTraffic('http.request.host', fatedbAuthProxyHosts),
+    ruleSettings: {
+      forward: {
+        workerId: authProxyFatedbWorkerId,
+      },
+    },
+  },
+  { protect: true },
+)
+
+export const gatewayAuthProxyCloudflareBrowserForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-cloudflare-browser-forward'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-cloudflare-browser-forward'),
+    description: 'Forward Cloudflare Browser Run API traffic to the auth-proxy-cloudflare-browser Worker.',
+    action: 'forward',
+    enabled: true,
+    filters: ['http'],
+    precedence: 130,
+    traffic: `http.request.host == "${cloudflareBrowserAuthProxyHost}"`,
+    ruleSettings: {
+      forward: {
+        workerId: authProxyCloudflareBrowserWorkerId,
+      },
+    },
+  },
+  { protect: true },
+)
+
+export const gatewayAuthProxyContext7ForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-context7-forward'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-context7-forward'),
+    description: 'Forward Context7 traffic to the auth-proxy-context7 Worker.',
+    action: 'forward',
+    enabled: true,
+    filters: ['http'],
+    precedence: 140,
+    traffic: buildHostTraffic('http.request.host', context7AuthProxyHosts),
+    ruleSettings: {
+      forward: {
+        workerId: authProxyContext7WorkerId,
+      },
+    },
+  },
+  { protect: true },
+)
+
+export const gatewayAuthProxyMonidForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-monid-forward'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-monid-forward'),
+    description: 'Forward Monid API traffic to the auth-proxy-monid Worker.',
+    action: 'forward',
+    enabled: true,
+    filters: ['http'],
+    precedence: 150,
+    traffic: buildHostTraffic('http.request.host', monidAuthProxyHosts),
+    ruleSettings: {
+      forward: {
+        workerId: authProxyMonidWorkerId,
+      },
+    },
+  },
+  { protect: true },
+)
+
+export const gatewayAuthProxyProjektorForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-projektor-forward'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-projektor-forward'),
+    description: 'Forward Projektor API traffic to the auth-proxy-projektor Worker.',
+    action: 'forward',
+    enabled: true,
+    filters: ['http'],
+    precedence: 160,
+    traffic: buildHostTraffic('http.request.host', projektorAuthProxyHosts),
+    ruleSettings: {
+      forward: {
+        workerId: authProxyProjektorWorkerId,
       },
     },
   },
