@@ -102,7 +102,8 @@ const expectedResources = [
       switchLocked: false,
       excludes: [
         { address: '10.0.0.0/8' },
-        { address: '100.64.0.0/10' },
+        { address: '100.64.0.0/11', description: 'CGNAT below Cloudflare Mesh 100.96.0.0/12' },
+        { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
         { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
         { address: '172.16.0.0/12' },
         { address: '192.0.0.0/24' },
@@ -154,7 +155,7 @@ const expectedResources = [
     name: 'connectivity-settings',
     token: 'zeroTrustConnectivitySettings:ZeroTrustConnectivitySettings',
     id: 'test-account',
-    inputs: { accountId: 'test-account', icmpProxyEnabled: false, offrampWarpEnabled: false },
+    inputs: { accountId: 'test-account', icmpProxyEnabled: false, offrampWarpEnabled: true },
   },
   {
     name: 'dlp-settings',
@@ -197,9 +198,52 @@ for (const expected of expectedResources) {
 }
 
 test('registers only native shared settings, not managed catalogs or other-app resources', () => {
-  expect(resources).toHaveLength(expectedResources.length + 1)
-  expect(options.size).toBe(expectedResources.length + 1)
+  expect(resources).toHaveLength(expectedResources.length + 2)
+  expect(options.size).toBe(expectedResources.length + 2)
   expect(resources.every((resource) => resource.type.startsWith('cloudflare:index/'))).toBe(true)
+})
+
+test('declares a protected macOS custom device profile with Include-mode Mesh split tunnel only', () => {
+  expect(resources.find((resource) => resource.name === 'iac-prod-host-mac-device-profile')).toEqual(
+    expect.objectContaining({
+      custom: true,
+      name: 'iac-prod-host-mac-device-profile',
+      type: 'cloudflare:index/zeroTrustDeviceCustomProfile:ZeroTrustDeviceCustomProfile',
+      inputs: {
+        accountId: 'test-account',
+        name: 'iac-prod-host-mac-device-profile',
+        description: 'Route only Cloudflare Mesh 100.96.0.0/12 through WARP on macOS hosts.',
+        enabled: true,
+        precedence: 100,
+        match: 'os.name == "mac"',
+        allowModeSwitch: false,
+        allowUpdates: false,
+        allowedToLeave: true,
+        autoConnect: 0,
+        captivePortal: 180,
+        disableAutoFallback: false,
+        dnsSearchSuffixes: [],
+        excludeOfficeIps: false,
+        includes: [
+          {
+            address: '100.96.0.0/12',
+            description: 'Cloudflare Mesh (WARP-to-WARP) virtual IP range',
+          },
+        ],
+        registerInterfaceIpWithDns: true,
+        sccmVpnBoundarySupport: false,
+        serviceModeV2: { mode: 'warp' },
+        supportUrl: '',
+        switchLocked: false,
+        tunnelProtocol: 'masque',
+        uninstallProtection: false,
+      },
+    }),
+  )
+  const profile = resources.find((resource) => resource.name === 'iac-prod-host-mac-device-profile')
+  expect(profile?.inputs).not.toHaveProperty('excludes')
+  expect(options.get('iac-prod-host-mac-device-profile')).toEqual(expect.objectContaining({ protect: true }))
+  expect(options.get('iac-prod-host-mac-device-profile')).not.toHaveProperty('import')
 })
 
 test('uses authorized native singleton initialization for the five existing device settings without a fake import', () => {
@@ -211,10 +255,10 @@ test('uses authorized native singleton initialization for the five existing devi
       inputs: {
         accountId: 'test-account',
         gatewayProxyEnabled: true,
-        gatewayUdpProxyEnabled: false,
+        gatewayUdpProxyEnabled: true,
         rootCertificateInstallationEnabled: true,
         disableForTime: 0,
-        useZtVirtualIp: false,
+        useZtVirtualIp: true,
       },
     }),
   )

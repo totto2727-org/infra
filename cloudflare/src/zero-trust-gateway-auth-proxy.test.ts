@@ -27,8 +27,16 @@ let resolvedWorkerIds: {
 }
 let resolveWorkerId: typeof import('./zero-trust-gateway-auth-proxy.ts').resolveWorkerId
 
+const mockHostMacSerialNumber = 'TEST-HOST-MAC-SERIAL'
+const mockHostMacSerialListId = 'id-iac-prod-host-mac-serial-list'
+const expectedHostMacIdentity = `device.os.type == "mac" or device.serial_number in $${mockHostMacSerialListId}`
+const expectedGuestIdentity = `device.os.type == "linux" and not (device.serial_number in $${mockHostMacSerialListId})`
+
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
+  pulumi.runtime.setAllConfig({ 'zeroTrust:hostMacSerialNumber': mockHostMacSerialNumber }, [
+    'zeroTrust:hostMacSerialNumber',
+  ])
   await pulumi.runtime.setMocks(
     {
       call: (args) => {
@@ -101,6 +109,8 @@ beforeAll(async () => {
           resolve()
         }),
       ),
+      new Promise<void>((resolve) => module.hostMacSerialList.urn.apply(() => resolve())),
+      new Promise<void>((resolve) => module.gatewayAuthProxyHostMacDoNotInspectPolicy.urn.apply(() => resolve())),
       new Promise<void>((resolve) => module.gatewayAuthProxyDoNotInspectPolicy.urn.apply(() => resolve())),
       new Promise<void>((resolve) => module.gatewayAuthProxyGithubForwardPolicy.urn.apply(() => resolve())),
       new Promise<void>((resolve) => module.gatewayAuthProxyFatedbForwardPolicy.urn.apply(() => resolve())),
@@ -113,7 +123,10 @@ beforeAll(async () => {
   })
 })
 
-afterAll(() => vi.unstubAllEnvs())
+afterAll(() => {
+  pulumi.runtime.setAllConfig({})
+  vi.unstubAllEnvs()
+})
 
 test('looks up all six auth-proxy immutable Worker IDs via a single getWorkers call', () => {
   expect(lookupCalls).toEqual([
@@ -136,6 +149,51 @@ test('looks up all six auth-proxy immutable Worker IDs via a single getWorkers c
   for (const id of Object.values(resolvedWorkerIds)) {
     expect(id).toMatch(/^[0-9a-f]{32}$/)
   }
+})
+
+test('declares a protected SERIAL list and host-Mac Do Not Inspect policy from encrypted config', () => {
+  const serialList = resources.find(({ name }) => name === 'iac-prod-host-mac-serial-list')
+  expect(serialList).toEqual(
+    expect.objectContaining({
+      custom: true,
+      name: 'iac-prod-host-mac-serial-list',
+      type: 'cloudflare:index/zeroTrustList:ZeroTrustList',
+      inputs: {
+        accountId: 'test-account',
+        name: 'iac-prod-host-mac-serial-list',
+        description: 'Hardware serial numbers of host Macs excluded from auth-proxy Gateway inspection and forwarding.',
+        type: 'SERIAL',
+        items: expect.objectContaining({
+          '4dabf18193072939515e22adb298388d': '1b47061264138c4ac30d75fd1eb44270',
+          value: [{ value: mockHostMacSerialNumber, description: 'Host Mac' }],
+        }),
+      },
+    }),
+  )
+  expect(options.get('iac-prod-host-mac-serial-list')).toEqual(expect.objectContaining({ protect: true }))
+
+  const hostMacPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-host-mac-do-not-inspect')
+  expect(hostMacPolicy).toEqual(
+    expect.objectContaining({
+      custom: true,
+      name: 'iac-prod-gateway-auth-proxy-host-mac-do-not-inspect',
+      type: 'cloudflare:index/zeroTrustGatewayPolicy:ZeroTrustGatewayPolicy',
+      inputs: {
+        accountId: 'test-account',
+        name: 'iac-prod-gateway-auth-proxy-host-mac-do-not-inspect',
+        description: 'Skip TLS decryption for the host Mac across all HTTP traffic.',
+        action: 'off',
+        enabled: true,
+        filters: ['http'],
+        identity: expectedHostMacIdentity,
+        precedence: 5,
+      },
+    }),
+  )
+  expect(hostMacPolicy?.inputs).not.toHaveProperty('traffic')
+  expect(options.get('iac-prod-gateway-auth-proxy-host-mac-do-not-inspect')).toEqual(
+    expect.objectContaining({ protect: true }),
+  )
 })
 
 test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname negation covering all nine target hosts', () => {
@@ -225,6 +283,7 @@ test('declares six protected Forward HTTP policies routing each service to its d
           action: 'forward',
           enabled: true,
           filters: ['http'],
+          identity: expectedGuestIdentity,
           precedence: expected.precedence,
           traffic: expected.traffic,
           ruleSettings: {

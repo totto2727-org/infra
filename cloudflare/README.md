@@ -47,6 +47,7 @@ values:
 
 Deploy the six `auth-proxy` Workers (`auth-proxy-github`, `auth-proxy-fatedb`, `auth-proxy-cloudflare-browser`, `auth-proxy-context7`, `auth-proxy-monid`, `auth-proxy-projektor`) before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorkers` can resolve their immutable IDs.
 Service credentials for `auth-proxy` are managed as Worker secrets on each dedicated service Worker (`auth-proxy-fatedb` has no secrets), not in this stack.
+The host Mac hardware serial number used to exclude it from `auth-proxy` Gateway policies is stored as an encrypted Pulumi secret (`zeroTrust:hostMacSerialNumber` in `cloudflare/Pulumi.production.yaml`), never in plaintext.
 
 ## 3. Deploy
 

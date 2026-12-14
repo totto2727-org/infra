@@ -64,7 +64,9 @@ const mocks: pulumi.runtime.Mocks = {
 
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
-  pulumi.runtime.setAllConfig({})
+  pulumi.runtime.setAllConfig({ 'zeroTrust:hostMacSerialNumber': 'TEST-HOST-MAC-SERIAL' }, [
+    'zeroTrust:hostMacSerialNumber',
+  ])
   await pulumi.runtime.setMocks(mocks, 'cloudflare', 'production')
 
   await pulumi.runtime.runInPulumiStack(async () => {

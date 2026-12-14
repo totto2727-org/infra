@@ -7,6 +7,9 @@ const entrypointNames = new Set<string>()
 
 beforeAll(async () => {
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'test-account')
+  pulumi.runtime.setAllConfig({ 'zeroTrust:hostMacSerialNumber': 'TEST-HOST-MAC-SERIAL' }, [
+    'zeroTrust:hostMacSerialNumber',
+  ])
   await pulumi.runtime.setMocks(
     {
       call: (args) => {
@@ -65,7 +68,10 @@ beforeAll(async () => {
   })
 })
 
-afterAll(() => vi.unstubAllEnvs())
+afterAll(() => {
+  pulumi.runtime.setAllConfig({})
+  vi.unstubAllEnvs()
+})
 
 describe('Cloudflare program ownership', () => {
   test('registers native protected resources with unique identities', () => {

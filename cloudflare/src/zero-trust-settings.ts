@@ -79,7 +79,8 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
     switchLocked: false,
     excludes: [
       { address: '10.0.0.0/8' },
-      { address: '100.64.0.0/10' },
+      { address: '100.64.0.0/11', description: 'CGNAT below Cloudflare Mesh 100.96.0.0/12' },
+      { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
       { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
       { address: '172.16.0.0/12' },
       { address: '192.0.0.0/24' },
@@ -103,6 +104,45 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
     tunnelProtocol: '',
   },
   { import: config.accountID, protect: true },
+)
+
+// Dedicated macOS device profile for Cloudflare Mesh (WARP-to-WARP) only.
+// Split Tunnels use Include mode with 100.96.0.0/12 only so normal internet and
+// GitHub traffic on the host Mac never enters WARP or Gateway.
+// Cloudflare's /devices/policy match expression does not support device.serial_number
+// or device posture selectors; serial-number-scoped exclusion is enforced in Gateway HTTP policies.
+export const hostMacDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
+  config.resourceName('host-mac-device-profile'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('host-mac-device-profile'),
+    description: 'Route only Cloudflare Mesh 100.96.0.0/12 through WARP on macOS hosts.',
+    enabled: true,
+    precedence: 100,
+    match: 'os.name == "mac"',
+    allowModeSwitch: false,
+    allowUpdates: false,
+    allowedToLeave: true,
+    autoConnect: 0,
+    captivePortal: 180,
+    disableAutoFallback: false,
+    dnsSearchSuffixes: [],
+    excludeOfficeIps: false,
+    includes: [
+      {
+        address: '100.96.0.0/12',
+        description: 'Cloudflare Mesh (WARP-to-WARP) virtual IP range',
+      },
+    ],
+    registerInterfaceIpWithDns: true,
+    sccmVpnBoundarySupport: false,
+    serviceModeV2: { mode: 'warp' },
+    supportUrl: '',
+    switchLocked: false,
+    tunnelProtocol: 'masque',
+    uninstallProtection: false,
+  },
+  { protect: true },
 )
 
 export const defaultDeviceLocalDomainFallback = new cloudflare.ZeroTrustDeviceDefaultProfileLocalDomainFallback(
@@ -134,7 +174,7 @@ export const connectivitySettings = new cloudflare.ZeroTrustConnectivitySettings
   {
     accountId: config.accountID,
     icmpProxyEnabled: false,
-    offrampWarpEnabled: false,
+    offrampWarpEnabled: true,
   },
   { import: config.accountID, protect: true },
 )
@@ -176,10 +216,10 @@ export const deviceSettings = new cloudflare.ZeroTrustDeviceSettings(
   {
     accountId: config.accountID,
     gatewayProxyEnabled: true,
-    gatewayUdpProxyEnabled: false,
+    gatewayUdpProxyEnabled: true,
     rootCertificateInstallationEnabled: true,
     disableForTime: 0,
-    useZtVirtualIp: false,
+    useZtVirtualIp: true,
   },
   { protect: true },
 )

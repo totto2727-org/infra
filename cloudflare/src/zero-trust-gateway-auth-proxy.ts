@@ -1,6 +1,10 @@
 import * as cloudflare from '@pulumi/cloudflare'
+import * as pulumi from '@pulumi/pulumi'
 
 import * as config from './config.ts'
+
+const zeroTrustConfig = new pulumi.Config('zeroTrust')
+const hostMacSerialNumber = zeroTrustConfig.requireSecret('hostMacSerialNumber')
 
 const authProxyGithubWorkerName = 'auth-proxy-github'
 const authProxyFatedbWorkerName = 'auth-proxy-fatedb'
@@ -78,6 +82,40 @@ export const authProxyProjektorWorkerId = workersCatalog.apply(({ results }) =>
   resolveWorkerId(results, authProxyProjektorWorkerName),
 )
 
+// Reusable serial-number list so the host Mac's hardware serial number is kept
+// in Pulumi encrypted secret config and never committed in plaintext.
+export const hostMacSerialList = new cloudflare.ZeroTrustList(
+  config.resourceName('host-mac-serial-list'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('host-mac-serial-list'),
+    description: 'Hardware serial numbers of host Macs excluded from auth-proxy Gateway inspection and forwarding.',
+    type: 'SERIAL',
+    items: [{ value: hostMacSerialNumber, description: 'Host Mac' }],
+  },
+  { protect: true },
+)
+
+const hostMacIdentity = pulumi.interpolate`device.os.type == "mac" or device.serial_number in $${hostMacSerialList.id}`
+const authProxyGuestIdentity = pulumi.interpolate`device.os.type == "linux" and not (device.serial_number in $${hostMacSerialList.id})`
+
+// Defense-in-depth: bypass TLS decryption for the host Mac (by OS and serial number)
+// even if traffic to an auth-proxy host ever reaches Gateway.
+export const gatewayAuthProxyHostMacDoNotInspectPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-host-mac-do-not-inspect'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-host-mac-do-not-inspect'),
+    description: 'Skip TLS decryption for the host Mac across all HTTP traffic.',
+    action: 'off',
+    enabled: true,
+    filters: ['http'],
+    identity: hostMacIdentity,
+    precedence: 5,
+  },
+  { protect: true },
+)
+
 // Bypass TLS decryption for all hosts outside the nine auth-proxy target hosts.
 // Gateway evaluates Do Not Inspect ("off") policies before TLS decryption, so only
 // connection-level selectors like `http.conn.hostname` (SNI/host) are allowed here.
@@ -98,6 +136,7 @@ export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewa
 
 // Forward decrypted HTTPS traffic for each service to its dedicated single-service Worker.
 // Precedences 110–160 avoid colliding with the retired single-Worker policy (100) during cutover.
+// Scoped to Linux guests and explicitly excluding the host Mac serial number list.
 export const gatewayAuthProxyGithubForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
   config.resourceName('gateway-auth-proxy-github-forward'),
   {
@@ -107,6 +146,7 @@ export const gatewayAuthProxyGithubForwardPolicy = new cloudflare.ZeroTrustGatew
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: authProxyGuestIdentity,
     precedence: 110,
     traffic: buildHostTraffic('http.request.host', githubAuthProxyHosts),
     ruleSettings: {
@@ -127,6 +167,7 @@ export const gatewayAuthProxyFatedbForwardPolicy = new cloudflare.ZeroTrustGatew
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: authProxyGuestIdentity,
     precedence: 120,
     traffic: buildHostTraffic('http.request.host', fatedbAuthProxyHosts),
     ruleSettings: {
@@ -147,6 +188,7 @@ export const gatewayAuthProxyCloudflareBrowserForwardPolicy = new cloudflare.Zer
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: authProxyGuestIdentity,
     precedence: 130,
     traffic: `http.request.host == "${cloudflareBrowserAuthProxyHost}"`,
     ruleSettings: {
@@ -167,6 +209,7 @@ export const gatewayAuthProxyContext7ForwardPolicy = new cloudflare.ZeroTrustGat
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: authProxyGuestIdentity,
     precedence: 140,
     traffic: buildHostTraffic('http.request.host', context7AuthProxyHosts),
     ruleSettings: {
@@ -187,6 +230,7 @@ export const gatewayAuthProxyMonidForwardPolicy = new cloudflare.ZeroTrustGatewa
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: authProxyGuestIdentity,
     precedence: 150,
     traffic: buildHostTraffic('http.request.host', monidAuthProxyHosts),
     ruleSettings: {
@@ -207,6 +251,7 @@ export const gatewayAuthProxyProjektorForwardPolicy = new cloudflare.ZeroTrustGa
     action: 'forward',
     enabled: true,
     filters: ['http'],
+    identity: authProxyGuestIdentity,
     precedence: 160,
     traffic: buildHostTraffic('http.request.host', projektorAuthProxyHosts),
     ruleSettings: {
