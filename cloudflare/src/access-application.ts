@@ -3,6 +3,7 @@ import * as cloudflare from '@pulumi/cloudflare'
 import { allowFatedbOpenConnectorServiceToken, allowPasskeys, allowWarpAiBotServiceToken } from './access-policy.ts'
 import * as config from './config.ts'
 import { passkeys } from './identity-provider.ts'
+import { zeroTrustOrganization } from './zero-trust-settings.ts'
 
 export const environmentTag = new cloudflare.ZeroTrustAccessTag(
   config.resourceName('access-tag-environment'),
@@ -129,7 +130,7 @@ export const yachi8000Orca = new cloudflare.ZeroTrustAccessApplication(
     tags: [environmentTag.name, managedByTag.name, pulumiProjectTag.name, pulumiStackTag.name, repositoryTag.name],
     type: 'self_hosted',
   },
-  { protect: true },
+  { dependsOn: [zeroTrustOrganization], protect: true },
 )
 
 // Existing Cloudflare One Client (WARP) device enrollment application.

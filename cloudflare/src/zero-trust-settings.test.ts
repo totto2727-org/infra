@@ -48,6 +48,7 @@ const expectedResources = [
       isUiReadOnly: false,
       allowAuthenticateViaWarp: true,
       warpAuthNonBrowser401: true,
+      warpAuthSessionDuration: '24h',
       denyUnmatchedRequests: false,
       denyUnmatchedRequestsExemptedZoneNames: [],
       strictServiceTokenAuth: false,
