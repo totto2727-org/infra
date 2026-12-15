@@ -14,9 +14,8 @@ export const zeroTrustOrganization = new cloudflare.ZeroTrustOrganization(
     name: 'totto2727.cloudflareaccess.com',
     loginDesign: {},
     isUiReadOnly: false,
-    allowAuthenticateViaWarp: true,
-    warpAuthNonBrowser401: true,
-    warpAuthSessionDuration: '24h',
+    allowAuthenticateViaWarp: false,
+    warpAuthNonBrowser401: false,
     denyUnmatchedRequests: false,
     denyUnmatchedRequestsExemptedZoneNames: [],
     strictServiceTokenAuth: false,
@@ -65,9 +64,9 @@ export const defaultDnsLocation = new cloudflare.ZeroTrustDnsLocation(
 )
 
 // Default profile applies to all human / browser-logged-in devices across any OS.
-// Split Tunnels use Include mode with 100.96.0.0/12 (Mesh SSH during migration) and
-// yachi8000-orca.totto2727.dev (WARP-authenticated Access to the yachi8000-oracle Orca
-// Tunnel) so normal internet and GitHub traffic never enters WARP or Gateway.
+// Split Tunnels use Include mode with the Cloudflare Mesh subnets (100.96.0.0/12 default,
+// 100.80.1.0/24 human, 100.80.2.0/24 AI bot) so normal internet and GitHub traffic never
+// enters WARP or Gateway while Cloudflare Mesh SSH works across legacy and separated subnets.
 // always_include/always_exclude and gateway_unique_id are server-generated.
 // Native 6.23.3 has no enable_netbt or enable_device_credential_authentication input.
 export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile(
@@ -86,11 +85,15 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
     includes: [
       {
         address: '100.96.0.0/12',
-        description: 'Cloudflare Mesh (WARP-to-WARP) virtual IP range',
+        description: 'Cloudflare Mesh (WARP-to-WARP) default virtual IP range',
       },
       {
-        host: 'yachi8000-orca.totto2727.dev',
-        description: 'Route yachi8000-oracle Orca Tunnel traffic through WARP for Access authentication',
+        address: '100.80.1.0/24',
+        description: 'Cloudflare Mesh human device IPv4 subnet',
+      },
+      {
+        address: '100.80.2.0/24',
+        description: 'Cloudflare Mesh AI bot device IPv4 subnet',
       },
     ],
     excludeOfficeIps: false,
@@ -104,8 +107,8 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
 )
 
 // Dedicated full-WARP profile for AI bot guests enrolled via the AI bot Service Token.
-// Uses Exclude mode with 100.64.0.0/10 split around 100.96.0.0/12 so both auth-proxy
-// Gateway routing and Cloudflare Mesh (WARP-to-WARP) SSH work simultaneously.
+// Uses Exclude mode with 100.64.0.0/10 split around 100.80.0.0/12 and 100.96.0.0/12 so both
+// auth-proxy Gateway routing and Cloudflare Mesh (WARP-to-WARP) work across separated subnets.
 export const aiBotDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
   config.resourceName('ai-bot-device-profile'),
   {
@@ -124,7 +127,7 @@ export const aiBotDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
     dnsSearchSuffixes: [],
     excludes: [
       { address: '10.0.0.0/8' },
-      { address: '100.64.0.0/11', description: 'CGNAT below Cloudflare Mesh 100.96.0.0/12' },
+      { address: '100.64.0.0/12', description: 'CGNAT below Cloudflare Mesh 100.80.0.0/12 and 100.96.0.0/12' },
       { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
       { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
       { address: '172.16.0.0/12' },

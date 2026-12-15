@@ -11,7 +11,6 @@ const resources: pulumi.runtime.MockResourceArgs[] = []
 const resourceOptions = new Map<string, pulumi.CustomResourceOptions>()
 let fatedbServiceTokenSecretOutput: pulumi.Output<string>
 let warpAiBotServiceTokenSecretOutput: pulumi.Output<string>
-let yachi8000OracleTunnelTokenOutput: pulumi.Output<string>
 let outputs: {
   cloudflareOsAccessAudience: string
   cloudflareOsAccessDomain: string
@@ -25,10 +24,6 @@ let outputs: {
   projektorAccessDomain: string
   warpAiBotServiceTokenClientId: string
   warpAiBotServiceTokenClientSecret: string
-  yachi8000OrcaAccessAudience: string
-  yachi8000OrcaAccessDomain: string
-  yachi8000OracleTunnelId: string
-  yachi8000OracleTunnelToken: string
 }
 
 const mocks: pulumi.runtime.Mocks = {
@@ -50,12 +45,6 @@ const mocks: pulumi.runtime.Mocks = {
             { id: '44444444444444444444444444444444', name: 'auth-proxy-monid' },
             { id: '55555555555555555555555555555555', name: 'auth-proxy-projektor' },
           ],
-        }
-      case 'cloudflare:index/getZeroTrustTunnelCloudflaredToken:getZeroTrustTunnelCloudflaredToken':
-        return {
-          accountId: args.inputs.accountId,
-          tunnelId: args.inputs.tunnelId,
-          token: `tunnel-token-${String(args.inputs.tunnelId)}`,
         }
       default:
         throw new Error(`Unexpected provider invocation: ${args.token}`)
@@ -96,7 +85,6 @@ beforeAll(async () => {
     const stack = await import('../index.ts')
     fatedbServiceTokenSecretOutput = stack.fatedbOpenConnectorServiceTokenClientSecret
     warpAiBotServiceTokenSecretOutput = stack.warpAiBotServiceTokenClientSecret
-    yachi8000OracleTunnelTokenOutput = stack.yachi8000OracleTunnelToken
     const { promise, resolve } = Promise.withResolvers<typeof outputs>()
     pulumi
       .output({
@@ -112,10 +100,6 @@ beforeAll(async () => {
         projektorAccessDomain: stack.projektorAccessDomain,
         warpAiBotServiceTokenClientId: stack.warpAiBotServiceTokenClientId,
         warpAiBotServiceTokenClientSecret: stack.warpAiBotServiceTokenClientSecret,
-        yachi8000OrcaAccessAudience: stack.yachi8000OrcaAccessAudience,
-        yachi8000OrcaAccessDomain: stack.yachi8000OrcaAccessDomain,
-        yachi8000OracleTunnelId: stack.yachi8000OracleTunnelId,
-        yachi8000OracleTunnelToken: stack.yachi8000OracleTunnelToken,
       })
       .apply((value) => {
         resolve(value)
@@ -134,7 +118,7 @@ describe('Deployment Access applications', () => {
   test('protects the Web hosts and only the OAuth consent paths on the API hosts', () => {
     const applications = resources.filter((resource) => resource.type === applicationType)
 
-    for (const { name, domain, additionalDestinations, allowAuthenticateViaWarp, policies } of [
+    for (const { name, domain, additionalDestinations, policies } of [
       {
         name: 'projektor',
         domain: 'projektor.totto2727.dev',
@@ -162,21 +146,10 @@ describe('Deployment Access applications', () => {
         additionalDestinations: ['open-connector-api.totto2727.dev/oauth/mcp/authorize'],
         policies: [{ id: 'id-iac-prod-must-authenticate-with-passkeys', precedence: 1 }],
       },
-      {
-        name: 'yachi8000-orca',
-        domain: 'yachi8000-orca.totto2727.dev',
-        additionalDestinations: [],
-        allowAuthenticateViaWarp: true,
-        policies: [
-          { id: 'id-iac-prod-must-authenticate-with-passkeys', precedence: 1 },
-          { id: 'id-iac-prod-allow-warp-ai-bot-service-token', precedence: 2 },
-        ],
-      },
     ]) {
       expect(applications.find((application) => application.name === `iac-prod-${name}`)).toMatchObject({
         inputs: {
           accountId: 'test-account',
-          ...(allowAuthenticateViaWarp ? { allowAuthenticateViaWarp } : {}),
           allowedIdps: ['id-iac-prod-passkeys-identity-provider'],
           appLauncherVisible: true,
           autoRedirectToIdentity: false,
@@ -339,13 +312,8 @@ describe('Deployment Access applications', () => {
       projektorAccessDomain: 'projektor.totto2727.dev',
       warpAiBotServiceTokenClientId: 'client-id-iac-prod-warp-ai-bot-service-token',
       warpAiBotServiceTokenClientSecret: 'client-secret-iac-prod-warp-ai-bot-service-token',
-      yachi8000OrcaAccessAudience: 'aud-iac-prod-yachi8000-orca',
-      yachi8000OrcaAccessDomain: 'yachi8000-orca.totto2727.dev',
-      yachi8000OracleTunnelId: 'id-iac-prod-yachi8000-oracle-tunnel',
-      yachi8000OracleTunnelToken: 'tunnel-token-id-iac-prod-yachi8000-oracle-tunnel',
     })
     expect(await pulumi.isSecret(fatedbServiceTokenSecretOutput)).toBe(true)
     expect(await pulumi.isSecret(warpAiBotServiceTokenSecretOutput)).toBe(true)
-    expect(await pulumi.isSecret(yachi8000OracleTunnelTokenOutput)).toBe(true)
   })
 })

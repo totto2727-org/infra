@@ -46,9 +46,8 @@ const expectedResources = [
       name: 'totto2727.cloudflareaccess.com',
       loginDesign: {},
       isUiReadOnly: false,
-      allowAuthenticateViaWarp: true,
-      warpAuthNonBrowser401: true,
-      warpAuthSessionDuration: '24h',
+      allowAuthenticateViaWarp: false,
+      warpAuthNonBrowser401: false,
       denyUnmatchedRequests: false,
       denyUnmatchedRequestsExemptedZoneNames: [],
       strictServiceTokenAuth: false,
@@ -104,11 +103,15 @@ const expectedResources = [
       includes: [
         {
           address: '100.96.0.0/12',
-          description: 'Cloudflare Mesh (WARP-to-WARP) virtual IP range',
+          description: 'Cloudflare Mesh (WARP-to-WARP) default virtual IP range',
         },
         {
-          host: 'yachi8000-orca.totto2727.dev',
-          description: 'Route yachi8000-oracle Orca Tunnel traffic through WARP for Access authentication',
+          address: '100.80.1.0/24',
+          description: 'Cloudflare Mesh human device IPv4 subnet',
+        },
+        {
+          address: '100.80.2.0/24',
+          description: 'Cloudflare Mesh AI bot device IPv4 subnet',
         },
       ],
       excludeOfficeIps: false,
@@ -222,7 +225,7 @@ test('declares a protected AI bot custom device profile matched by Service Token
         dnsSearchSuffixes: [],
         excludes: [
           { address: '10.0.0.0/8' },
-          { address: '100.64.0.0/11', description: 'CGNAT below Cloudflare Mesh 100.96.0.0/12' },
+          { address: '100.64.0.0/12', description: 'CGNAT below Cloudflare Mesh 100.80.0.0/12 and 100.96.0.0/12' },
           { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
           { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
           { address: '172.16.0.0/12' },

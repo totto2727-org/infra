@@ -1,8 +1,6 @@
 import * as cloudflare from '@pulumi/cloudflare'
-import * as pulumi from '@pulumi/pulumi'
 
 import { resourceName, zoneID } from './config.ts'
-import { yachi8000OracleTunnel } from './zero-trust-tunnel.ts'
 
 export const dmarc = new cloudflare.DnsRecord(
   resourceName('dns-dmarc'),
@@ -45,21 +43,6 @@ export const browserApiDns = new cloudflare.DnsRecord(
     name: 'browser-api.totto2727.dev',
     type: 'AAAA',
     content: '100::',
-    ttl: 1,
-    proxied: true,
-    tags: [],
-  },
-  { protect: true },
-)
-
-// Proxied CNAME pointing yachi8000-orca.totto2727.dev at the yachi8000-oracle Cloudflare Tunnel.
-export const yachi8000OrcaDns = new cloudflare.DnsRecord(
-  resourceName('dns-yachi8000-orca'),
-  {
-    zoneId: zoneID,
-    name: 'yachi8000-orca.totto2727.dev',
-    type: 'CNAME',
-    content: pulumi.interpolate`${yachi8000OracleTunnel.id}.cfargotunnel.com`,
     ttl: 1,
     proxied: true,
     tags: [],
