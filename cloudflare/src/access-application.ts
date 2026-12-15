@@ -110,6 +110,28 @@ export const fatedb = new cloudflare.ZeroTrustAccessApplication(
   { protect: true },
 )
 
+export const yachi8000Orca = new cloudflare.ZeroTrustAccessApplication(
+  config.resourceName('yachi8000-orca'),
+  {
+    accountId: config.accountID,
+    allowAuthenticateViaWarp: true,
+    allowedIdps: [passkeys.id],
+    appLauncherVisible: true,
+    autoRedirectToIdentity: false,
+    destinations: [{ type: 'public', uri: 'yachi8000-orca.totto2727.dev' }],
+    domain: 'yachi8000-orca.totto2727.dev',
+    name: config.resourceName('yachi8000-orca'),
+    policies: [
+      { id: allowPasskeys.id, precedence: 1 },
+      { id: allowWarpAiBotServiceToken.id, precedence: 2 },
+    ],
+    sessionDuration: '24h',
+    tags: [environmentTag.name, managedByTag.name, pulumiProjectTag.name, pulumiStackTag.name, repositoryTag.name],
+    type: 'self_hosted',
+  },
+  { protect: true },
+)
+
 // Existing Cloudflare One Client (WARP) device enrollment application.
 // Enforces passkey login for human devices and adds Service Auth for AI bot guests.
 export const warpDeviceEnrollment = new cloudflare.ZeroTrustAccessApplication(
@@ -137,3 +159,5 @@ export const fatedbAccessAudience = fatedb.aud
 export const fatedbAccessDomain = fatedb.domain
 export const openConnectorAccessAudience = openConnector.aud
 export const openConnectorAccessDomain = openConnector.domain
+export const yachi8000OrcaAccessAudience = yachi8000Orca.aud
+export const yachi8000OrcaAccessDomain = yachi8000Orca.domain

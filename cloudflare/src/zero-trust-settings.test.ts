@@ -46,8 +46,8 @@ const expectedResources = [
       name: 'totto2727.cloudflareaccess.com',
       loginDesign: {},
       isUiReadOnly: false,
-      allowAuthenticateViaWarp: false,
-      warpAuthNonBrowser401: false,
+      allowAuthenticateViaWarp: true,
+      warpAuthNonBrowser401: true,
       denyUnmatchedRequests: false,
       denyUnmatchedRequestsExemptedZoneNames: [],
       strictServiceTokenAuth: false,
@@ -104,6 +104,10 @@ const expectedResources = [
         {
           address: '100.96.0.0/12',
           description: 'Cloudflare Mesh (WARP-to-WARP) virtual IP range',
+        },
+        {
+          host: 'yachi8000-orca.totto2727.dev',
+          description: 'Route yachi8000-oracle Orca Tunnel traffic through WARP for Access authentication',
         },
       ],
       excludeOfficeIps: false,

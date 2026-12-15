@@ -23,6 +23,8 @@ export {
   openConnectorAccessDomain,
   projektorAccessAudience,
   projektorAccessDomain,
+  yachi8000OrcaAccessAudience,
+  yachi8000OrcaAccessDomain,
 } from './src/access-application.ts'
 export {
   fatedbOpenConnectorServiceTokenClientId,
@@ -39,3 +41,4 @@ export {
   authProxyMonidWorkerId,
   authProxyProjektorWorkerId,
 } from './src/zero-trust-gateway-auth-proxy.ts'
+export { yachi8000OracleTunnelId, yachi8000OracleTunnelToken } from './src/zero-trust-tunnel.ts'

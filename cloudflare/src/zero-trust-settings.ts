@@ -14,8 +14,8 @@ export const zeroTrustOrganization = new cloudflare.ZeroTrustOrganization(
     name: 'totto2727.cloudflareaccess.com',
     loginDesign: {},
     isUiReadOnly: false,
-    allowAuthenticateViaWarp: false,
-    warpAuthNonBrowser401: false,
+    allowAuthenticateViaWarp: true,
+    warpAuthNonBrowser401: true,
     denyUnmatchedRequests: false,
     denyUnmatchedRequestsExemptedZoneNames: [],
     strictServiceTokenAuth: false,
@@ -64,8 +64,9 @@ export const defaultDnsLocation = new cloudflare.ZeroTrustDnsLocation(
 )
 
 // Default profile applies to all human / browser-logged-in devices across any OS.
-// Split Tunnels use Include mode with 100.96.0.0/12 only so normal internet and
-// GitHub traffic never enters WARP or Gateway while Cloudflare Mesh SSH works.
+// Split Tunnels use Include mode with 100.96.0.0/12 (Mesh SSH during migration) and
+// yachi8000-orca.totto2727.dev (WARP-authenticated Access to the yachi8000-oracle Orca
+// Tunnel) so normal internet and GitHub traffic never enters WARP or Gateway.
 // always_include/always_exclude and gateway_unique_id are server-generated.
 // Native 6.23.3 has no enable_netbt or enable_device_credential_authentication input.
 export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile(
@@ -85,6 +86,10 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
       {
         address: '100.96.0.0/12',
         description: 'Cloudflare Mesh (WARP-to-WARP) virtual IP range',
+      },
+      {
+        host: 'yachi8000-orca.totto2727.dev',
+        description: 'Route yachi8000-oracle Orca Tunnel traffic through WARP for Access authentication',
       },
     ],
     excludeOfficeIps: false,
