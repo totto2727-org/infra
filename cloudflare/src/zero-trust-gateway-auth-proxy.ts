@@ -5,7 +5,7 @@ import * as config from './config.ts'
 // Cloudflare assigns `non_identity@<team-name>.cloudflareaccess.com` to devices
 // enrolled via a Service Token (Service Auth) policy.
 const serviceTokenEnrollmentEmail = 'non_identity@totto2727.cloudflareaccess.com'
-const serviceTokenIdentity = `identity.email == "${serviceTokenEnrollmentEmail}"`
+const serviceTokenIdentity = `identity.email in {"${serviceTokenEnrollmentEmail}"}`
 const nonServiceTokenIdentity = `not (identity.email in {"${serviceTokenEnrollmentEmail}"})`
 
 const authProxyGithubWorkerName = 'auth-proxy-github'
@@ -20,9 +20,12 @@ const githubAuthProxyHosts = ['github.com', 'api.github.com', 'uploads.github.co
 const cloudflareBrowserAuthProxyHost = 'browser-api.totto2727.dev'
 const cloudflareBrowserAuthProxyHosts = [cloudflareBrowserAuthProxyHost] as const
 const context7AuthProxyHosts = ['context7.com', 'mcp.context7.com'] as const
-const monidAuthProxyHosts = ['api.monid.ai'] as const
-const projektorAuthProxyHosts = ['projektor-api.totto2727.dev'] as const
-const fatedbAuthProxyHosts = ['fatedb-api.totto2727.dev'] as const
+const monidAuthProxyHost = 'api.monid.ai'
+const monidAuthProxyHosts = [monidAuthProxyHost] as const
+const projektorAuthProxyHost = 'projektor-api.totto2727.dev'
+const projektorAuthProxyHosts = [projektorAuthProxyHost] as const
+const fatedbAuthProxyHost = 'fatedb-api.totto2727.dev'
+const fatedbAuthProxyHosts = [fatedbAuthProxyHost] as const
 
 const allAuthProxyHosts = [
   ...githubAuthProxyHosts,
@@ -36,11 +39,6 @@ const allAuthProxyHosts = [
 function buildHostTraffic(selector: 'http.conn.hostname' | 'http.request.host', hosts: readonly string[]) {
   const hostSet = hosts.map((host) => `"${host}"`).join(' ')
   return `${selector} in {${hostSet}}`
-}
-
-function buildStrictHostPairTraffic(hosts: readonly string[]) {
-  const pairs = hosts.map((host) => `(http.conn.hostname == "${host}" and http.request.host == "${host}")`)
-  return pairs.join(' or ')
 }
 
 export function resolveWorkerId(
@@ -127,6 +125,9 @@ export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewa
 // Forward decrypted HTTPS traffic for each service to its dedicated single-service Worker.
 // Precedences 110–160 avoid colliding with the retired single-Worker policy (100) during cutover.
 // Scoped exclusively to Service Token enrolled AI bot devices.
+// Cloudflare Gateway rejects mixing connection-layer `http.conn.hostname` and L7 `http.request.host`
+// in `action: "forward"` policies (code 2091), so Forward rules route strictly on `http.request.host`;
+// SNI/Host equality is enforced inside each auth-proxy Worker's `GatewayMiddleware` (`context.sni` / `context.host`).
 export const gatewayAuthProxyGithubForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
   config.resourceName('gateway-auth-proxy-github-forward'),
   {
@@ -138,7 +139,7 @@ export const gatewayAuthProxyGithubForwardPolicy = new cloudflare.ZeroTrustGatew
     filters: ['http'],
     identity: serviceTokenIdentity,
     precedence: 110,
-    traffic: buildStrictHostPairTraffic(githubAuthProxyHosts),
+    traffic: buildHostTraffic('http.request.host', githubAuthProxyHosts),
     ruleSettings: {
       forward: {
         workerId: authProxyGithubWorkerId,
@@ -159,7 +160,7 @@ export const gatewayAuthProxyFatedbForwardPolicy = new cloudflare.ZeroTrustGatew
     filters: ['http'],
     identity: serviceTokenIdentity,
     precedence: 120,
-    traffic: buildStrictHostPairTraffic(fatedbAuthProxyHosts),
+    traffic: `http.request.host == "${fatedbAuthProxyHost}"`,
     ruleSettings: {
       forward: {
         workerId: authProxyFatedbWorkerId,
@@ -180,7 +181,7 @@ export const gatewayAuthProxyCloudflareBrowserForwardPolicy = new cloudflare.Zer
     filters: ['http'],
     identity: serviceTokenIdentity,
     precedence: 130,
-    traffic: buildStrictHostPairTraffic(cloudflareBrowserAuthProxyHosts),
+    traffic: `http.request.host == "${cloudflareBrowserAuthProxyHost}"`,
     ruleSettings: {
       forward: {
         workerId: authProxyCloudflareBrowserWorkerId,
@@ -201,7 +202,7 @@ export const gatewayAuthProxyContext7ForwardPolicy = new cloudflare.ZeroTrustGat
     filters: ['http'],
     identity: serviceTokenIdentity,
     precedence: 140,
-    traffic: buildStrictHostPairTraffic(context7AuthProxyHosts),
+    traffic: buildHostTraffic('http.request.host', context7AuthProxyHosts),
     ruleSettings: {
       forward: {
         workerId: authProxyContext7WorkerId,
@@ -222,7 +223,7 @@ export const gatewayAuthProxyMonidForwardPolicy = new cloudflare.ZeroTrustGatewa
     filters: ['http'],
     identity: serviceTokenIdentity,
     precedence: 150,
-    traffic: buildStrictHostPairTraffic(monidAuthProxyHosts),
+    traffic: `http.request.host == "${monidAuthProxyHost}"`,
     ruleSettings: {
       forward: {
         workerId: authProxyMonidWorkerId,
@@ -243,7 +244,7 @@ export const gatewayAuthProxyProjektorForwardPolicy = new cloudflare.ZeroTrustGa
     filters: ['http'],
     identity: serviceTokenIdentity,
     precedence: 160,
-    traffic: buildStrictHostPairTraffic(projektorAuthProxyHosts),
+    traffic: `http.request.host == "${projektorAuthProxyHost}"`,
     ruleSettings: {
       forward: {
         workerId: authProxyProjektorWorkerId,

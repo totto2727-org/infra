@@ -27,7 +27,7 @@ let resolvedWorkerIds: {
 }
 let resolveWorkerId: typeof import('./zero-trust-gateway-auth-proxy.ts').resolveWorkerId
 
-const expectedServiceTokenIdentity = 'identity.email == "non_identity@totto2727.cloudflareaccess.com"'
+const expectedServiceTokenIdentity = 'identity.email in {"non_identity@totto2727.cloudflareaccess.com"}'
 const expectedNonServiceTokenIdentity = 'not (identity.email in {"non_identity@totto2727.cloudflareaccess.com"})'
 
 beforeAll(async () => {
@@ -208,46 +208,42 @@ test('declares six protected Forward HTTP policies routing each service to its d
       name: 'iac-prod-gateway-auth-proxy-github-forward',
       description: 'Forward GitHub traffic to the auth-proxy-github Worker.',
       precedence: 110,
-      traffic:
-        '(http.conn.hostname == "github.com" and http.request.host == "github.com") or (http.conn.hostname == "api.github.com" and http.request.host == "api.github.com") or (http.conn.hostname == "uploads.github.com" and http.request.host == "uploads.github.com")',
+      traffic: 'http.request.host in {"github.com" "api.github.com" "uploads.github.com"}',
       workerId: mockGithubWorkerId,
     },
     {
       name: 'iac-prod-gateway-auth-proxy-fatedb-forward',
       description: 'Forward FateDB API traffic to the auth-proxy-fatedb Worker.',
       precedence: 120,
-      traffic: '(http.conn.hostname == "fatedb-api.totto2727.dev" and http.request.host == "fatedb-api.totto2727.dev")',
+      traffic: 'http.request.host == "fatedb-api.totto2727.dev"',
       workerId: mockFatedbWorkerId,
     },
     {
       name: 'iac-prod-gateway-auth-proxy-cloudflare-browser-forward',
       description: 'Forward Cloudflare Browser Run API traffic to the auth-proxy-cloudflare-browser Worker.',
       precedence: 130,
-      traffic:
-        '(http.conn.hostname == "browser-api.totto2727.dev" and http.request.host == "browser-api.totto2727.dev")',
+      traffic: 'http.request.host == "browser-api.totto2727.dev"',
       workerId: mockCloudflareBrowserWorkerId,
     },
     {
       name: 'iac-prod-gateway-auth-proxy-context7-forward',
       description: 'Forward Context7 traffic to the auth-proxy-context7 Worker.',
       precedence: 140,
-      traffic:
-        '(http.conn.hostname == "context7.com" and http.request.host == "context7.com") or (http.conn.hostname == "mcp.context7.com" and http.request.host == "mcp.context7.com")',
+      traffic: 'http.request.host in {"context7.com" "mcp.context7.com"}',
       workerId: mockContext7WorkerId,
     },
     {
       name: 'iac-prod-gateway-auth-proxy-monid-forward',
       description: 'Forward Monid API traffic to the auth-proxy-monid Worker.',
       precedence: 150,
-      traffic: '(http.conn.hostname == "api.monid.ai" and http.request.host == "api.monid.ai")',
+      traffic: 'http.request.host == "api.monid.ai"',
       workerId: mockMonidWorkerId,
     },
     {
       name: 'iac-prod-gateway-auth-proxy-projektor-forward',
       description: 'Forward Projektor API traffic to the auth-proxy-projektor Worker.',
       precedence: 160,
-      traffic:
-        '(http.conn.hostname == "projektor-api.totto2727.dev" and http.request.host == "projektor-api.totto2727.dev")',
+      traffic: 'http.request.host == "projektor-api.totto2727.dev"',
       workerId: mockProjektorWorkerId,
     },
   ]
@@ -277,6 +273,7 @@ test('declares six protected Forward HTTP policies routing each service to its d
         },
       }),
     )
+    expect(policy?.inputs.traffic).not.toContain('http.conn.hostname')
     expect(options.get(expected.name)).toEqual(expect.objectContaining({ protect: true }))
   }
 
