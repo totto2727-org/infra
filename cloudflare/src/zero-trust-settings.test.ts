@@ -106,10 +106,6 @@ const expectedResources = [
           description: 'Cloudflare Mesh (WARP-to-WARP) default virtual IP range',
         },
         {
-          address: '100.80.1.0/24',
-          description: 'Cloudflare Mesh human device IPv4 subnet',
-        },
-        {
           address: '100.80.2.0/24',
           description: 'Cloudflare Mesh AI bot device IPv4 subnet',
         },
@@ -225,7 +221,7 @@ test('declares a protected AI bot custom device profile matched by Service Token
         dnsSearchSuffixes: [],
         excludes: [
           { address: '10.0.0.0/8' },
-          { address: '100.64.0.0/12', description: 'CGNAT below Cloudflare Mesh 100.80.0.0/12 and 100.96.0.0/12' },
+          { address: '100.64.0.0/12', description: 'CGNAT below Cloudflare Mesh 100.80.2.0/24 and 100.96.0.0/12' },
           { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
           { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
           { address: '172.16.0.0/12' },

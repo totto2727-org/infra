@@ -51,8 +51,8 @@ Service credentials for `auth-proxy` are managed as Worker secrets on each dedic
 
 ## 3. Headless Linux AI Bot Enrollment (`mdm.xml`)
 
-Human / owner devices log in via Passkeys in the browser and receive the Default Device Profile (Cloudflare Mesh `100.96.0.0/12`, `100.80.1.0/24`, and `100.80.2.0/24` Include-only, bypassing `auth-proxy` and TLS inspection).
-Headless Linux AI bot guests enroll with the `warp-ai-bot` Service Token so they match the full-WARP `ai-bot-device-profile` (`auth-proxy` + Cloudflare Mesh) and are assigned to the dedicated `100.80.2.0/24` Mesh subnet (isolated from human devices on `100.80.1.0/24`, default `100.96.0.0/12`, and IPv6 Mesh `2606:4700:cf1:1000::/64` by Gateway L4 Network policies). Existing registrations retain their `100.96.0.x` IP until re-registered.
+Human / owner devices log in via Passkeys in the browser, remain on the default `100.96.0.0/12` WARP subnet, and receive the Default Device Profile (Cloudflare Mesh `100.96.0.0/12` and `100.80.2.0/24` Include-only, bypassing `auth-proxy` and TLS inspection).
+Headless Linux AI bot guests enroll with the `warp-ai-bot` Service Token so they match the full-WARP `ai-bot-device-profile` (`auth-proxy` + Cloudflare Mesh) and are assigned to the dedicated `100.80.2.0/24` Mesh subnet (isolated from human devices on default `100.96.0.0/12` and IPv6 Mesh `2606:4700:cf1:1000::/64` by Gateway L4 Network policies). Existing AI bot registrations retain their `100.96.0.x` IP until re-registered.
 
 1. After `just cloudflare-up`, read the Service Token credentials from Pulumi stack outputs (do not commit them):
 

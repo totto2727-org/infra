@@ -64,9 +64,9 @@ export const defaultDnsLocation = new cloudflare.ZeroTrustDnsLocation(
 )
 
 // Default profile applies to all human / browser-logged-in devices across any OS.
-// Split Tunnels use Include mode with the Cloudflare Mesh subnets (100.96.0.0/12 default,
-// 100.80.1.0/24 human, 100.80.2.0/24 AI bot) so normal internet and GitHub traffic never
-// enters WARP or Gateway while Cloudflare Mesh SSH works across legacy and separated subnets.
+// Split Tunnels use Include mode with the Cloudflare Mesh subnets (100.96.0.0/12 default
+// and 100.80.2.0/24 AI bot) so normal internet and GitHub traffic never enter WARP or
+// Gateway while Cloudflare Mesh SSH works across both human and AI bot subnets.
 // always_include/always_exclude and gateway_unique_id are server-generated.
 // Native 6.23.3 has no enable_netbt or enable_device_credential_authentication input.
 export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile(
@@ -88,10 +88,6 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
         description: 'Cloudflare Mesh (WARP-to-WARP) default virtual IP range',
       },
       {
-        address: '100.80.1.0/24',
-        description: 'Cloudflare Mesh human device IPv4 subnet',
-      },
-      {
         address: '100.80.2.0/24',
         description: 'Cloudflare Mesh AI bot device IPv4 subnet',
       },
@@ -107,8 +103,8 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
 )
 
 // Dedicated full-WARP profile for AI bot guests enrolled via the AI bot Service Token.
-// Uses Exclude mode with 100.64.0.0/10 split around 100.80.0.0/12 and 100.96.0.0/12 so both
-// auth-proxy Gateway routing and Cloudflare Mesh (WARP-to-WARP) work across separated subnets.
+// Uses Exclude mode keeping 100.64.0.0/12 and 100.112.0.0/12 excluded so both auth-proxy
+// Gateway routing and Cloudflare Mesh (100.80.2.0/24 AI bot + 100.96.0.0/12 default) work.
 export const aiBotDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
   config.resourceName('ai-bot-device-profile'),
   {
@@ -127,7 +123,7 @@ export const aiBotDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
     dnsSearchSuffixes: [],
     excludes: [
       { address: '10.0.0.0/8' },
-      { address: '100.64.0.0/12', description: 'CGNAT below Cloudflare Mesh 100.80.0.0/12 and 100.96.0.0/12' },
+      { address: '100.64.0.0/12', description: 'CGNAT below Cloudflare Mesh 100.80.2.0/24 and 100.96.0.0/12' },
       { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
       { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
       { address: '172.16.0.0/12' },

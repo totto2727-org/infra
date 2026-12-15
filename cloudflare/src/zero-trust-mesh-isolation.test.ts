@@ -31,10 +31,8 @@ beforeAll(async () => {
     const mesh = await import('./zero-trust-mesh-isolation.ts')
     await Promise.all(
       [
-        mesh.humanDeviceSubnet,
         mesh.aiBotDeviceSubnet,
         mesh.aiBotDeviceIpProfile,
-        mesh.humanDeviceIpProfile,
         mesh.gatewayMeshHumanToBotAllowPolicy,
         mesh.gatewayMeshBotToBotAllowPolicy,
         mesh.gatewayMeshBotBlockNonBotPolicy,
@@ -46,23 +44,9 @@ beforeAll(async () => {
 
 afterAll(() => vi.unstubAllEnvs())
 
-describe('WARP Mesh human/bot IPv4 subnet isolation', () => {
-  test('provisions protected non-overlapping human and AI bot Device IP subnets and profiles', () => {
-    expect(resources).toHaveLength(7)
-
-    expect(resources.find((resource) => resource.name === 'iac-prod-human-device-subnet')).toEqual(
-      expect.objectContaining({
-        custom: true,
-        name: 'iac-prod-human-device-subnet',
-        type: subnetType,
-        inputs: {
-          accountId: 'test-account',
-          comment: 'Dedicated WARP Mesh IPv4 subnet for human / passkey-enrolled devices.',
-          name: 'iac-prod-human-device-subnet',
-          network: '100.80.1.0/24',
-        },
-      }),
-    )
+describe('WARP Mesh AI bot IPv4 subnet isolation', () => {
+  test('provisions only the protected AI bot Device IP subnet and profile while humans stay on default 100.96.0.0/12', () => {
+    expect(resources).toHaveLength(5)
 
     expect(resources.find((resource) => resource.name === 'iac-prod-ai-bot-device-subnet')).toEqual(
       expect.objectContaining({
@@ -95,29 +79,12 @@ describe('WARP Mesh human/bot IPv4 subnet isolation', () => {
       }),
     )
 
-    expect(resources.find((resource) => resource.name === 'iac-prod-human-device-ip-profile')).toEqual(
-      expect.objectContaining({
-        custom: true,
-        name: 'iac-prod-human-device-ip-profile',
-        type: ipProfileType,
-        inputs: {
-          accountId: 'test-account',
-          description: 'Assign human / passkey-enrolled devices to the dedicated 100.80.1.0/24 Mesh subnet.',
-          enabled: true,
-          match: 'identity.email in {"kaihatu.totto2727@gmail.com" "hayato.2000.0727@gmail.com"}',
-          name: 'iac-prod-human-device-ip-profile',
-          precedence: 200,
-          subnetId: 'id-iac-prod-human-device-subnet',
-        },
-      }),
-    )
-
     for (const resource of resources) {
       expect(options.get(resource.name)).toEqual(expect.objectContaining({ protect: true }))
     }
   })
 
-  test('declares L4 Gateway policies allowing Human->Bot and Bot->Bot while blocking Bot->Human/default/IPv6 Mesh', () => {
+  test('declares L4 Gateway policies allowing Human->Bot and Bot->Bot while blocking Bot->default/IPv6 Mesh', () => {
     expect(resources.find((resource) => resource.name === 'iac-prod-gateway-mesh-human-to-bot-allow')).toEqual(
       expect.objectContaining({
         custom: true,
@@ -165,13 +132,13 @@ describe('WARP Mesh human/bot IPv4 subnet isolation', () => {
           accountId: 'test-account',
           action: 'block',
           description:
-            'Block AI bot guests from initiating connections to human Mesh devices (100.80.1.0/24, default 100.96.0.0/12) or WARP Mesh IPv6.',
+            'Block AI bot guests from initiating connections to human Mesh devices (default 100.96.0.0/12) or WARP Mesh IPv6.',
           enabled: true,
           filters: ['l4'],
           identity: 'identity.email in {"non_identity@totto2727.cloudflareaccess.com"}',
           name: 'iac-prod-gateway-mesh-bot-block-non-bot',
           precedence: 230,
-          traffic: 'net.dst.ip in {100.96.0.0/12 100.80.1.0/24 2606:4700:cf1:1000::/64}',
+          traffic: 'net.dst.ip in {100.96.0.0/12 2606:4700:cf1:1000::/64}',
         },
       }),
     )
