@@ -26,12 +26,6 @@ beforeAll(async () => {
                 { id: '55555555555555555555555555555555', name: 'auth-proxy-projektor' },
               ],
             }
-          case 'cloudflare:index/getZeroTrustTunnelCloudflaredToken:getZeroTrustTunnelCloudflaredToken':
-            return {
-              accountId: args.inputs.accountId,
-              tunnelId: args.inputs.tunnelId,
-              token: `tunnel-token-${String(args.inputs.tunnelId)}`,
-            }
           default:
             throw new Error(`Unexpected provider invocation: ${args.token}`)
         }
@@ -63,8 +57,8 @@ beforeAll(async () => {
       analytics: await import('./web-analytics.ts'),
       zeroTrust: await import('./zero-trust.ts'),
       zeroTrustGatewayAuthProxy: await import('./zero-trust-gateway-auth-proxy.ts'),
+      zeroTrustMeshIsolation: await import('./zero-trust-mesh-isolation.ts'),
       zeroTrustSettings: await import('./zero-trust-settings.ts'),
-      zeroTrustTunnel: await import('./zero-trust-tunnel.ts'),
       zoneSettings: await import('./zone-settings.ts'),
       applications: await import('./access-application.ts'),
       gateway: await import('./ai-gateway.ts'),
@@ -113,27 +107,14 @@ describe('Cloudflare program ownership', () => {
     })
   })
 
-  test('does not own application resources or unmanaged Tunnel settings', () => {
-    expect(resources.filter(({ type }) => /worker|pagesProject/i.test(type))).toEqual([])
-    expect(
-      resources.filter(({ type }) => /zeroTrustTunnel/i.test(type)).map(({ name, type }) => ({ name, type })),
-    ).toEqual([
-      {
-        name: 'iac-prod-yachi8000-oracle-tunnel',
-        type: 'cloudflare:index/zeroTrustTunnelCloudflared:ZeroTrustTunnelCloudflared',
-      },
-      {
-        name: 'iac-prod-yachi8000-oracle-tunnel-config',
-        type: 'cloudflare:index/zeroTrustTunnelCloudflaredConfig:ZeroTrustTunnelCloudflaredConfig',
-      },
-    ])
+  test('does not own application resources or unused Tunnel settings', () => {
+    expect(resources.filter(({ type }) => /worker|pagesProject|zeroTrustTunnel/i.test(type))).toEqual([])
     expect(resources.filter(({ name, inputs }) => /openshell/i.test(`${name}/${String(inputs.name)}`))).toEqual([])
     const dns = resources.filter(({ type }) => type === 'cloudflare:index/dnsRecord:DnsRecord')
     expect(dns.map(({ inputs }) => ({ name: inputs.name, type: inputs.type }))).toEqual([
       { name: '_dmarc.totto2727.dev', type: 'TXT' },
       { name: 'fatedb-api.totto2727.dev', type: 'AAAA' },
       { name: 'browser-api.totto2727.dev', type: 'AAAA' },
-      { name: 'yachi8000-orca.totto2727.dev', type: 'CNAME' },
     ])
     expect(resources.filter(({ type }) => type === 'cloudflare:index/emailRoutingDns:EmailRoutingDns')).toHaveLength(2)
     expect(new Set(dns.map(({ inputs }) => `${String(inputs.name)}/${String(inputs.type)}`)).size).toBe(dns.length)

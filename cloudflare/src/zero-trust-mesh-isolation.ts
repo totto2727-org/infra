@@ -1,0 +1,95 @@
+import * as cloudflare from '@pulumi/cloudflare'
+
+import * as config from './config.ts'
+
+// Cloudflare assigns `non_identity@<team-name>.cloudflareaccess.com` to devices
+// enrolled via a Service Token (Service Auth) policy.
+const serviceTokenEnrollmentEmail = 'non_identity@totto2727.cloudflareaccess.com'
+const serviceTokenIdentity = `identity.email in {"${serviceTokenEnrollmentEmail}"}`
+const nonServiceTokenIdentity = `not (identity.email in {"${serviceTokenEnrollmentEmail}"})`
+
+// Human / passkey-enrolled devices remain on the account's default WARP IPv4 subnet
+// (100.96.0.0/12). AI bot guests enrolled via Service Token are assigned to a
+// non-overlapping /24 from 100.80.0.0/12 (avoiding default Cloudflare Source
+// 100.64.0.0/12, default WARP 100.96.0.0/12, and Private LB 100.112.0.0/16).
+export const aiBotMeshSubnetCidr = '100.80.2.0/24'
+const defaultWarpIpv4SubnetCidr = '100.96.0.0/12'
+const defaultWarpIpv6SubnetCidr = '2606:4700:cf1:1000::/64'
+
+export const aiBotDeviceSubnet = new cloudflare.ZeroTrustDeviceSubnet(
+  config.resourceName('ai-bot-device-subnet'),
+  {
+    accountId: config.accountID,
+    comment: 'Dedicated WARP Mesh IPv4 subnet for Service Token enrolled AI bot guests.',
+    name: config.resourceName('ai-bot-device-subnet'),
+    network: aiBotMeshSubnetCidr,
+  },
+  { protect: true },
+)
+
+export const aiBotDeviceIpProfile = new cloudflare.ZeroTrustDeviceIpProfile(
+  config.resourceName('ai-bot-device-ip-profile'),
+  {
+    accountId: config.accountID,
+    description: 'Assign AI bot guests enrolled via Service Token to the dedicated 100.80.2.0/24 Mesh subnet.',
+    enabled: true,
+    match: `identity.email == "${serviceTokenEnrollmentEmail}"`,
+    name: config.resourceName('ai-bot-device-ip-profile'),
+    precedence: 100,
+    subnetId: aiBotDeviceSubnet.id,
+  },
+  { protect: true },
+)
+
+// Gateway Network (L4) policies enforcing Mesh isolation:
+// - Human -> Bot subnet: Allow
+// - Bot -> Bot subnet: Allow
+// - Bot -> Default WARP IPv4 (human devices, 100.96.0.0/12) and WARP IPv6 Mesh: Block
+export const gatewayMeshHumanToBotAllowPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-mesh-human-to-bot-allow'),
+  {
+    accountId: config.accountID,
+    action: 'allow',
+    description: 'Allow human devices to reach AI bot guests in the 100.80.2.0/24 Mesh subnet.',
+    enabled: true,
+    filters: ['l4'],
+    identity: nonServiceTokenIdentity,
+    name: config.resourceName('gateway-mesh-human-to-bot-allow'),
+    precedence: 210,
+    traffic: `net.dst.ip in {${aiBotMeshSubnetCidr}}`,
+  },
+  { protect: true },
+)
+
+export const gatewayMeshBotToBotAllowPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-mesh-bot-to-bot-allow'),
+  {
+    accountId: config.accountID,
+    action: 'allow',
+    description: 'Allow AI bot guests to reach other AI bot guests in the 100.80.2.0/24 Mesh subnet.',
+    enabled: true,
+    filters: ['l4'],
+    identity: serviceTokenIdentity,
+    name: config.resourceName('gateway-mesh-bot-to-bot-allow'),
+    precedence: 220,
+    traffic: `net.dst.ip in {${aiBotMeshSubnetCidr}}`,
+  },
+  { protect: true },
+)
+
+export const gatewayMeshBotBlockNonBotPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-mesh-bot-block-non-bot'),
+  {
+    accountId: config.accountID,
+    action: 'block',
+    description:
+      'Block AI bot guests from initiating connections to human Mesh devices (default 100.96.0.0/12) or WARP Mesh IPv6.',
+    enabled: true,
+    filters: ['l4'],
+    identity: serviceTokenIdentity,
+    name: config.resourceName('gateway-mesh-bot-block-non-bot'),
+    precedence: 230,
+    traffic: `net.dst.ip in {${defaultWarpIpv4SubnetCidr} ${defaultWarpIpv6SubnetCidr}}`,
+  },
+  { protect: true },
+)
