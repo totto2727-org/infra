@@ -2,8 +2,11 @@ import * as cloudflare from '@pulumi/cloudflare'
 
 import * as config from './config.ts'
 
-// Cloudflare assigns `non_identity@<team-name>.cloudflareaccess.com` to devices
-// enrolled via a Service Token (Service Auth) policy.
+// Cloudflare assigns `non_identity@<team-name>.cloudflareaccess.com` to all devices
+// enrolled via a Service Token (Service Auth) policy. Neither `ZeroTrustDeviceIpProfile.match`
+// nor `ZeroTrustGatewayPolicy.identity` supports `identity.service_token_uuid`, so IP subnet
+// assignment and L4 Mesh isolation match the shared Service Token email while role separation
+// (Mesh-only `warp-bot-mesh` vs Local proxy `warp-ai-bot`) is enforced via Device Custom Profiles.
 const serviceTokenEnrollmentEmail = 'non_identity@totto2727.cloudflareaccess.com'
 const serviceTokenIdentity = `identity.email in {"${serviceTokenEnrollmentEmail}"}`
 const nonServiceTokenIdentity = `not (identity.email in {"${serviceTokenEnrollmentEmail}"})`

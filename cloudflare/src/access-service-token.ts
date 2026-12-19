@@ -28,3 +28,16 @@ export const warpAiBotServiceToken = new cloudflare.ZeroTrustAccessServiceToken(
 
 export const warpAiBotServiceTokenClientId = warpAiBotServiceToken.clientId
 export const warpAiBotServiceTokenClientSecret = pulumi.secret(warpAiBotServiceToken.clientSecret)
+
+export const warpBotMeshServiceToken = new cloudflare.ZeroTrustAccessServiceToken(
+  config.resourceName('warp-bot-mesh-service-token'),
+  {
+    accountId: config.accountID,
+    duration: '8760h',
+    name: config.resourceName('warp-bot-mesh'),
+  },
+  { protect: true },
+)
+
+export const warpBotMeshServiceTokenClientId = warpBotMeshServiceToken.clientId
+export const warpBotMeshServiceTokenClientSecret = pulumi.secret(warpBotMeshServiceToken.clientSecret)
