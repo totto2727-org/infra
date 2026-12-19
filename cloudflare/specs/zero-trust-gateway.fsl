@@ -1,0 +1,249 @@
+fsl 5
+
+// Formal model of Cloudflare Zero Trust / Gateway routing and isolation in totto2727-org/infra (PR #64).
+// Faithfully models:
+// - Three source roles: Human (default-device-profile), GuestHost (warp-bot-mesh / bot-mesh-device-profile),
+//   and ProxyUnkernel (warp-ai-bot / ai-bot-device-profile in Local proxy mode on 127.0.0.1:40000).
+// - Device Custom Profiles matched by identity.service_token_uuid (precedence 90 -> 100 -> default).
+// - Split Tunnel Include/Exclude behavior and local routing proxy boundary (9 auth-proxy hosts :443 only).
+// - Gateway HTTP policies (precedence 5, 10, 110..160) and Gateway L4 policies (precedence 210, 220, 230),
+//   including Cloudflare's shared `non_identity@totto2727.cloudflareaccess.com` email across Service Tokens.
+spec CloudflareZeroTrustGateway {
+  enum Role {
+    Human, GuestHost, ProxyUnkernel
+  }
+
+  enum DestNet {
+    PublicHttps,
+    AuthProxyGithub,
+    AuthProxyFatedb,
+    AuthProxyBrowser,
+    AuthProxyContext7,
+    AuthProxyMonid,
+    AuthProxyProjektor,
+    HumanMeshV4,
+    BotMeshV4,
+    MeshV6,
+    PrivateLinkLocal
+  }
+
+  enum Proto {
+    Https443, Http80, TcpOther
+  }
+
+  enum ProxyPath {
+    Direct, LocalRouterProxy, DirectWarpProxyPort
+  }
+
+  enum WarpProfile {
+    DefaultProfile, BotMeshProfile, AiBotProxyProfile
+  }
+
+  enum ForwardWorker {
+    NoWorker,
+    GithubWorker,
+    FatedbWorker,
+    BrowserWorker,
+    Context7Worker,
+    MonidWorker,
+    ProjektorWorker
+  }
+
+  enum Outcome {
+    Idle,
+    DirectInternet,
+    DirectLocalDrop,
+    GatewayHttpPassthrough,
+    GatewayHttpForwarded,
+    GatewayL4Allowed,
+    GatewayL4Blocked
+  }
+
+  state {
+    role: Role,
+    dest: DestNet,
+    sniDest: DestNet,
+    proto: Proto,
+    path: ProxyPath,
+    profile: WarpProfile,
+    isServiceTokenEmail: Bool,
+    enteredWarp: Bool,
+    tlsDecrypted: Bool,
+    worker: ForwardWorker,
+    outcome: Outcome
+  }
+
+  init {
+    role = Human
+    dest = PublicHttps
+    sniDest = PublicHttps
+    proto = Https443
+    path = Direct
+    profile = DefaultProfile
+    isServiceTokenEmail = false
+    enteredWarp = false
+    tlsDecrypted = false
+    worker = NoWorker
+    outcome = Idle
+  }
+
+  @requirement("REQ-ZT-001", "Evaluate a single connection from any role across Split Tunnel, local routing proxy, Gateway HTTP, and Gateway L4 policies")
+  action evaluate(r: Role, d: DestNet, sni: DestNet, p: Proto, via: ProxyPath) {
+    // Only ProxyUnkernel runs Local proxy mode on 127.0.0.1:40000; Human and GuestHost only originate Direct OS traffic.
+    requires r == ProxyUnkernel or via == Direct
+    // For non-HTTP/HTTPS or non-auth-proxy L4 destinations, SNI equals destination.
+    requires p == Https443 or sni == d
+
+    let prof = if r == GuestHost then BotMeshProfile else if r == ProxyUnkernel then AiBotProxyProfile else DefaultProfile
+    let svcEmail = r == GuestHost or r == ProxyUnkernel
+
+    let sniIsAuthProxy =
+      sni == AuthProxyGithub or sni == AuthProxyFatedb or sni == AuthProxyBrowser or
+      sni == AuthProxyContext7 or sni == AuthProxyMonid or sni == AuthProxyProjektor
+
+    let destIsAuthProxy =
+      d == AuthProxyGithub or d == AuthProxyFatedb or d == AuthProxyBrowser or
+      d == AuthProxyContext7 or d == AuthProxyMonid or d == AuthProxyProjektor
+
+    let destIsMeshOrPrivate =
+      d == HumanMeshV4 or d == BotMeshV4 or d == MeshV6 or d == PrivateLinkLocal
+
+    // Client-side Split Tunnel / Local proxy ingress decision:
+    // - DefaultProfile (Human): Include 100.96.0.0/12, 100.80.2.0/24
+    // - BotMeshProfile (GuestHost): Include 100.80.2.0/24 only
+    // - AiBotProxyProfile (ProxyUnkernel, mode: proxy:40000):
+    //   - Direct: never enters WARP (no TUN interface)
+    //   - LocalRouterProxy: only 9 auth-proxy hosts on :443 forwarded to 127.0.0.1:40000
+    //   - DirectWarpProxyPort: direct connection to 127.0.0.1:40000 enters WARP proxy for any destination
+    let warpIn =
+      if prof == DefaultProfile then (d == HumanMeshV4 or d == BotMeshV4)
+      else if prof == BotMeshProfile then (d == BotMeshV4)
+      else if via == LocalRouterProxy then (p == Https443 and destIsAuthProxy)
+      else if via == DirectWarpProxyPort then true
+      else false
+
+    // Gateway HTTP policy evaluation (precedence 5 -> 10 -> 110..160):
+    // Only applies when traffic enters WARP and targets an HTTP/HTTPS internet destination.
+    // Precedence 5: not isServiceTokenEmail -> Do Not Inspect (action: off)
+    // Precedence 10: not (http.conn.hostname in {9 auth-proxy hosts}) -> Do Not Inspect (action: off)
+    let inspectedHttp = warpIn and (not destIsMeshOrPrivate) and (p == Https443 or p == Http80) and svcEmail and sniIsAuthProxy
+    let decrypted = inspectedHttp and p == Https443
+
+    // Precedences 110..160: Forward by http.request.host (dest) when svcEmail and inspectedHttp.
+    let fwdWorker =
+      if not inspectedHttp then NoWorker
+      else if d == AuthProxyGithub then GithubWorker
+      else if d == AuthProxyFatedb then FatedbWorker
+      else if d == AuthProxyBrowser then BrowserWorker
+      else if d == AuthProxyContext7 then Context7Worker
+      else if d == AuthProxyMonid then MonidWorker
+      else if d == AuthProxyProjektor then ProjektorWorker
+      else NoWorker
+
+    // Gateway L4 policy evaluation (precedence 210 -> 220 -> 230):
+    // - PrivateLinkLocal (169.254.0.0/16, RFC1918, fe80::/10, fd00::/8): no Cloudflare Private Network route -> blocked
+    // - Precedence 210: not svcEmail & BotMeshV4 -> allow
+    // - Precedence 220: svcEmail & BotMeshV4 -> allow
+    // - Precedence 230: svcEmail & (HumanMeshV4 | MeshV6) -> block
+    // - Default for Human -> HumanMeshV4 | MeshV6 -> allow
+    let l4Allowed =
+      if d == PrivateLinkLocal then false
+      else if (not svcEmail) and d == BotMeshV4 then true
+      else if svcEmail and d == BotMeshV4 then true
+      else if svcEmail and (d == HumanMeshV4 or d == MeshV6) then false
+      else true
+
+    let nextOutcome =
+      if not warpIn then (if destIsMeshOrPrivate then DirectLocalDrop else DirectInternet)
+      else if destIsMeshOrPrivate then (if l4Allowed then GatewayL4Allowed else GatewayL4Blocked)
+      else if fwdWorker != NoWorker then GatewayHttpForwarded
+      else GatewayHttpPassthrough
+
+    role = r
+    dest = d
+    sniDest = sni
+    proto = p
+    path = via
+    profile = prof
+    isServiceTokenEmail = svcEmail
+    enteredWarp = warpIn
+    tlsDecrypted = decrypted
+    worker = fwdWorker
+    outcome = nextOutcome
+  }
+
+  @requirement("INV-ZT-001", "Human internet traffic never undergoes Gateway TLS decryption or auth-proxy Worker forwarding")
+  invariant humanNoTlsDecryptOrAuthProxy {
+    role != Human or ((not tlsDecrypted) and worker == NoWorker and outcome != GatewayHttpForwarded)
+  }
+
+  @requirement("INV-ZT-002", "GuestHost (warp-bot-mesh) traffic never undergoes Gateway TLS decryption or auth-proxy Worker forwarding")
+  invariant guestHostNoTlsDecryptOrAuthProxy {
+    role != GuestHost or ((not tlsDecrypted) and worker == NoWorker and outcome != GatewayHttpForwarded)
+  }
+
+  @requirement("INV-ZT-003", "Neither GuestHost nor ProxyUnkernel can reach Human Mesh IPv4 (100.96.0.0/12) or Mesh IPv6 (2606:4700:cf1:1000::/64)")
+  invariant botsCannotReachHumanMesh {
+    (role == Human) or ((dest != HumanMeshV4 and dest != MeshV6) or outcome != GatewayL4Allowed)
+  }
+
+  @requirement("INV-ZT-004", "ProxyUnkernel cannot reach private networks or link-local metadata (169.254.0.0/16) through Gateway")
+  invariant proxyUnkernelCannotReachPrivateOrLinkLocal {
+    role != ProxyUnkernel or dest != PrivateLinkLocal or outcome != GatewayL4Allowed
+  }
+
+  @requirement("INV-ZT-005", "ProxyUnkernel traffic via LocalRouterProxy cannot reach Bot Mesh (100.80.2.0/24) through Gateway")
+  invariant proxyUnkernelViaRouterCannotReachBotMesh {
+    role != ProxyUnkernel or path != LocalRouterProxy or dest != BotMeshV4 or outcome != GatewayL4Allowed
+  }
+
+  @requirement("INV-ZT-006", "Only the nine auth-proxy target hosts are ever forwarded, and strictly to their matching single-service Worker")
+  invariant onlyMatchingAuthProxyHostsForwarded {
+    (worker != GithubWorker or dest == AuthProxyGithub) and
+    (worker != FatedbWorker or dest == AuthProxyFatedb) and
+    (worker != BrowserWorker or dest == AuthProxyBrowser) and
+    (worker != Context7Worker or dest == AuthProxyContext7) and
+    (worker != MonidWorker or dest == AuthProxyMonid) and
+    (worker != ProjektorWorker or dest == AuthProxyProjektor) and
+    (dest != PublicHttps or worker == NoWorker)
+  }
+
+  @requirement("INV-ZT-007", "auth-proxy Worker forwarding via LocalRouterProxy occurs only over HTTPS (:443), never plaintext HTTP (:80)")
+  invariant forwardedViaRouterOnlyOverHttps443 {
+    path != LocalRouterProxy or outcome != GatewayHttpForwarded or proto == Https443
+  }
+
+  @requirement("REQ-ZT-002", "Human can reach Bot Mesh (100.80.2.0/24)")
+  reachable humanReachesBotMesh {
+    role == Human and dest == BotMeshV4 and outcome == GatewayL4Allowed
+  }
+
+  @requirement("REQ-ZT-003", "GuestHost can reach Bot Mesh (100.80.2.0/24)")
+  reachable guestHostReachesBotMesh {
+    role == GuestHost and dest == BotMeshV4 and outcome == GatewayL4Allowed
+  }
+
+  @requirement("REQ-ZT-004", "ProxyUnkernel via LocalRouterProxy forwards GitHub HTTPS to GithubWorker")
+  reachable proxyUnkernelForwardsGithub {
+    role == ProxyUnkernel and path == LocalRouterProxy and dest == AuthProxyGithub and proto == Https443 and outcome == GatewayHttpForwarded and worker == GithubWorker
+  }
+
+  // Documented residual risk #1 (verified witness):
+  // Because Cloudflare Gateway L4 does not support `identity.service_token_uuid`, both warp-bot-mesh and
+  // warp-ai-bot share `non_identity@totto2727.cloudflareaccess.com`. If a process inside ProxyUnkernel
+  // bypasses LocalRouterProxy and connects directly to 127.0.0.1:40000 targeting 100.80.2.0/24, Gateway L4
+  // precedence 220 allows it (mitigable later via Gateway device.name / device.tags once unkernel naming is fixed).
+  @requirement("RISK-ZT-001", "Direct 127.0.0.1:40000 bypass from ProxyUnkernel matches shared non_identity L4 allow to BotMeshV4")
+  reachable residualProxyDirectToBotMesh {
+    role == ProxyUnkernel and path == DirectWarpProxyPort and dest == BotMeshV4 and outcome == GatewayL4Allowed
+  }
+
+  // Documented residual risk #2 (verified witness):
+  // Gateway HTTP Forward rules match `http.request.host` without a port-443 selector. If a process inside
+  // ProxyUnkernel bypasses LocalRouterProxy and sends plaintext HTTP (:80) for an auth-proxy host directly
+  // to 127.0.0.1:40000, Gateway forwards it (downstream auth-proxy Worker GatewayMiddleware rejects missing SNI).
+  @requirement("RISK-ZT-002", "Direct 127.0.0.1:40000 bypass from ProxyUnkernel on plaintext HTTP :80 reaches Gateway Forward")
+  reachable residualProxyDirectHttp80ToWorker {
+    role == ProxyUnkernel and path == DirectWarpProxyPort and dest == AuthProxyGithub and proto == Http80 and outcome == GatewayHttpForwarded
+  }
+}
