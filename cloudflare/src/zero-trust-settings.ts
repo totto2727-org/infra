@@ -1,7 +1,7 @@
 import * as cloudflare from '@pulumi/cloudflare'
 import * as pulumi from '@pulumi/pulumi'
 
-import { warpAiBotServiceToken } from './access-service-token.ts'
+import { warpAiBotServiceToken, warpBotMeshServiceToken } from './access-service-token.ts'
 import * as config from './config.ts'
 
 // Enforcement stays disabled. The provider requires action/threshold even then;
@@ -102,15 +102,54 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
   { import: config.accountID, protect: true },
 )
 
-// Dedicated full-WARP profile for AI bot guests enrolled via the AI bot Service Token.
-// Uses Exclude mode keeping 100.64.0.0/12 and 100.112.0.0/12 excluded so both auth-proxy
-// Gateway routing and Cloudflare Mesh (100.80.2.0/24 AI bot + 100.96.0.0/12 default) work.
+// Dedicated Mesh-only WARP profile for guest host OS enrolled via the warp-bot-mesh Service Token.
+// Uses Split Tunnel Include-only with the AI bot Mesh IPv4 subnet (100.80.2.0/24) so internet HTTP/HTTPS
+// traffic never enters WARP or Gateway (zero TLS decryption / zero auth-proxy injection).
+export const botMeshDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
+  config.resourceName('bot-mesh-device-profile'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('bot-mesh-device-profile'),
+    description:
+      'Mesh-only WARP profile for guest host OS enrolled via warp-bot-mesh Service Token (100.80.2.0/24 Include-only, no Gateway HTTP inspection or auth-proxy).',
+    enabled: true,
+    precedence: 90,
+    match: pulumi.interpolate`identity.service_token_uuid == "${warpBotMeshServiceToken.id}"`,
+    allowModeSwitch: false,
+    allowUpdates: false,
+    allowedToLeave: true,
+    autoConnect: 0,
+    captivePortal: 180,
+    disableAutoFallback: false,
+    dnsSearchSuffixes: [],
+    excludeOfficeIps: false,
+    includes: [
+      {
+        address: '100.80.2.0/24',
+        description: 'Cloudflare Mesh AI bot device IPv4 subnet',
+      },
+    ],
+    registerInterfaceIpWithDns: true,
+    sccmVpnBoundarySupport: false,
+    serviceModeV2: { mode: 'warp' },
+    supportUrl: '',
+    switchLocked: false,
+    tunnelProtocol: 'masque',
+    uninstallProtection: false,
+  },
+  { protect: true },
+)
+
+// Dedicated Local proxy WARP profile for proxy-only AI bot unkernel instances enrolled via the
+// warp-ai-bot Service Token. Runs in Local proxy mode (127.0.0.1:40000) for auth-proxy HTTP egress
+// only, with no TUN interface / no Cloudflare Mesh routing (100.64.0.0/10 excluded).
 export const aiBotDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
   config.resourceName('ai-bot-device-profile'),
   {
     accountId: config.accountID,
     name: config.resourceName('ai-bot-device-profile'),
-    description: 'Full WARP profile for AI bot guests enrolled via Service Token (auth-proxy and Cloudflare Mesh).',
+    description:
+      'Local proxy WARP profile for proxy-only AI bot unkernel instances enrolled via warp-ai-bot Service Token (auth-proxy only, no Mesh).',
     enabled: true,
     precedence: 100,
     match: pulumi.interpolate`identity.service_token_uuid == "${warpAiBotServiceToken.id}"`,
@@ -123,8 +162,7 @@ export const aiBotDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
     dnsSearchSuffixes: [],
     excludes: [
       { address: '10.0.0.0/8' },
-      { address: '100.64.0.0/12', description: 'CGNAT below Cloudflare Mesh 100.80.2.0/24 and 100.96.0.0/12' },
-      { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
+      { address: '100.64.0.0/10' },
       { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
       { address: '172.16.0.0/12' },
       { address: '192.0.0.0/24' },
@@ -143,7 +181,7 @@ export const aiBotDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
     excludeOfficeIps: false,
     registerInterfaceIpWithDns: true,
     sccmVpnBoundarySupport: false,
-    serviceModeV2: { mode: 'warp' },
+    serviceModeV2: { mode: 'proxy', port: 40000 },
     supportUrl: '',
     switchLocked: false,
     tunnelProtocol: 'masque',

@@ -1,7 +1,11 @@
 import * as cloudflare from '@pulumi/cloudflare'
 
 import * as group from './access-group.ts'
-import { fatedbOpenConnectorServiceToken, warpAiBotServiceToken } from './access-service-token.ts'
+import {
+  fatedbOpenConnectorServiceToken,
+  warpAiBotServiceToken,
+  warpBotMeshServiceToken,
+} from './access-service-token.ts'
 import * as config from './config.ts'
 
 export const allowPasskeys = new cloudflare.ZeroTrustAccessPolicy(
@@ -34,6 +38,17 @@ export const allowWarpAiBotServiceToken = new cloudflare.ZeroTrustAccessPolicy(
     decision: 'non_identity',
     includes: [{ serviceToken: { tokenId: warpAiBotServiceToken.id } }],
     name: config.resourceName('allow-warp-ai-bot-service-token'),
+  },
+  { protect: true },
+)
+
+export const allowWarpBotMeshServiceToken = new cloudflare.ZeroTrustAccessPolicy(
+  config.resourceName('allow-warp-bot-mesh-service-token'),
+  {
+    accountId: config.accountID,
+    decision: 'non_identity',
+    includes: [{ serviceToken: { tokenId: warpBotMeshServiceToken.id } }],
+    name: config.resourceName('allow-warp-bot-mesh-service-token'),
   },
   { protect: true },
 )

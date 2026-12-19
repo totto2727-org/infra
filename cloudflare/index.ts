@@ -30,6 +30,8 @@ export {
   fatedbOpenConnectorServiceTokenClientSecret,
   warpAiBotServiceTokenClientId,
   warpAiBotServiceTokenClientSecret,
+  warpBotMeshServiceTokenClientId,
+  warpBotMeshServiceTokenClientSecret,
 } from './src/access-service-token.ts'
 export { aiGatewayBaseUrl, aiGatewayId } from './src/ai-gateway.ts'
 export {

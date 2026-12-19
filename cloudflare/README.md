@@ -49,19 +49,30 @@ values:
 Deploy the six `auth-proxy` Workers (`auth-proxy-github`, `auth-proxy-fatedb`, `auth-proxy-cloudflare-browser`, `auth-proxy-context7`, `auth-proxy-monid`, `auth-proxy-projektor`) before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorkers` can resolve their immutable IDs.
 Service credentials for `auth-proxy` are managed as Worker secrets on each dedicated service Worker (`auth-proxy-fatedb` has no secrets), not in this stack.
 
-## 3. Headless Linux AI Bot Enrollment (`mdm.xml`)
+## 3. Headless Linux Bot WARP Enrollment (`mdm.xml`)
 
 Human / owner devices log in via Passkeys in the browser, remain on the default `100.96.0.0/12` WARP subnet, and receive the Default Device Profile (Cloudflare Mesh `100.96.0.0/12` and `100.80.2.0/24` Include-only, bypassing `auth-proxy` and TLS inspection).
-Headless Linux AI bot guests enroll with the `warp-ai-bot` Service Token so they match the full-WARP `ai-bot-device-profile` (`auth-proxy` + Cloudflare Mesh) and are assigned to the dedicated `100.80.2.0/24` Mesh subnet (isolated from human devices on default `100.96.0.0/12` and IPv6 Mesh `2606:4700:cf1:1000::/64` by Gateway L4 Network policies). Existing AI bot registrations retain their `100.96.0.x` IP until re-registered.
 
-1. After `just cloudflare-up`, read the Service Token credentials from Pulumi stack outputs (do not commit them):
+Headless Linux bot WARP registrations are split into two Service Token roles, differentiated by `identity.service_token_uuid` in `ZeroTrustDeviceCustomProfile`:
+
+- **Guest host OS (`warp-bot-mesh`)**: matches `iac-prod-bot-mesh-device-profile` (`mode: warp`, Split Tunnel Include-only `100.80.2.0/24`) so the host OS gets Mesh connectivity on the isolated `100.80.2.0/24` subnet with zero Gateway TLS decryption and zero `auth-proxy` injection.
+- **Proxy-only `unkernel` (`warp-ai-bot`)**: matches `iac-prod-ai-bot-device-profile` (`mode: proxy`, `127.0.0.1:40000`, `100.64.0.0/10` excluded) so only explicitly proxied HTTP/HTTPS traffic enters Gateway for `auth-proxy` Worker forwarding, with no TUN interface or Mesh routing.
+
+Cloudflare assigns all Service Token enrollments the shared `non_identity@totto2727.cloudflareaccess.com` email (neither `ZeroTrustDeviceIpProfile.match` nor `ZeroTrustGatewayPolicy.identity` supports `identity.service_token_uuid`), so the `100.80.2.0/24` Device IP profile and Gateway L4/HTTP policies match that shared email while the two Device Custom Profiles enforce role separation. Existing bot registrations retain their previous virtual IP until re-registered.
+
+1. After `just cloudflare-up`, read the Service Token credentials for the target role from Pulumi stack outputs (do not commit them):
 
    ```bash
+   # Guest host OS (Mesh-only)
+   pulumi stack output --cwd cloudflare warpBotMeshServiceTokenClientId
+   pulumi stack output --cwd cloudflare --show-secrets warpBotMeshServiceTokenClientSecret
+
+   # Proxy-only unkernel (auth-proxy)
    pulumi stack output --cwd cloudflare warpAiBotServiceTokenClientId
    pulumi stack output --cwd cloudflare --show-secrets warpAiBotServiceTokenClientSecret
    ```
 
-2. On the headless Linux guest, write `/var/lib/cloudflare-warp/mdm.xml` owned by `root:root` with mode `0600` (replacing the placeholders with the stack output values):
+2. On the headless Linux machine, write `/var/lib/cloudflare-warp/mdm.xml` owned by `root:root` with mode `0600` (using `warp` for `warp-bot-mesh` or `proxy` for `warp-ai-bot`):
 
    ```bash
    sudo install -d -m 0755 /var/lib/cloudflare-warp
@@ -70,9 +81,9 @@ Headless Linux AI bot guests enroll with the `warp-ai-bot` Service Token so they
      <key>organization</key>
      <string>totto2727</string>
      <key>auth_client_id</key>
-     <string><WARP_AI_BOT_SERVICE_TOKEN_CLIENT_ID></string>
+     <string><SERVICE_TOKEN_CLIENT_ID></string>
      <key>auth_client_secret</key>
-     <string><WARP_AI_BOT_SERVICE_TOKEN_CLIENT_SECRET></string>
+     <string><SERVICE_TOKEN_CLIENT_SECRET></string>
      <key>service_mode</key>
      <string>warp</string>
    </dict>
@@ -81,7 +92,7 @@ Headless Linux AI bot guests enroll with the `warp-ai-bot` Service Token so they
    sudo chmod 0600 /var/lib/cloudflare-warp/mdm.xml
    ```
 
-3. Restart or reconnect the WARP daemon (`sudo systemctl restart warp-svc && warp-cli status`) and verify that `warp-cli settings` reports the `iac-prod-ai-bot-device-profile` profile and a `100.96.x.x` Mesh IP.
+3. Restart or reconnect the WARP daemon (`sudo systemctl restart warp-svc && warp-cli status`) and verify that `warp-cli settings` reports `iac-prod-bot-mesh-device-profile` (with a `100.80.2.x` Mesh IP) for guest host OS or `iac-prod-ai-bot-device-profile` (in Local proxy mode on `127.0.0.1:40000`) for proxy-only `unkernel`.
 
 ## 4. Deploy
 

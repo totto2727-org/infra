@@ -11,6 +11,7 @@ const resources: pulumi.runtime.MockResourceArgs[] = []
 const resourceOptions = new Map<string, pulumi.CustomResourceOptions>()
 let fatedbServiceTokenSecretOutput: pulumi.Output<string>
 let warpAiBotServiceTokenSecretOutput: pulumi.Output<string>
+let warpBotMeshServiceTokenSecretOutput: pulumi.Output<string>
 let outputs: {
   cloudflareOsAccessAudience: string
   cloudflareOsAccessDomain: string
@@ -24,6 +25,8 @@ let outputs: {
   projektorAccessDomain: string
   warpAiBotServiceTokenClientId: string
   warpAiBotServiceTokenClientSecret: string
+  warpBotMeshServiceTokenClientId: string
+  warpBotMeshServiceTokenClientSecret: string
 }
 
 const mocks: pulumi.runtime.Mocks = {
@@ -85,6 +88,7 @@ beforeAll(async () => {
     const stack = await import('../index.ts')
     fatedbServiceTokenSecretOutput = stack.fatedbOpenConnectorServiceTokenClientSecret
     warpAiBotServiceTokenSecretOutput = stack.warpAiBotServiceTokenClientSecret
+    warpBotMeshServiceTokenSecretOutput = stack.warpBotMeshServiceTokenClientSecret
     const { promise, resolve } = Promise.withResolvers<typeof outputs>()
     pulumi
       .output({
@@ -100,6 +104,8 @@ beforeAll(async () => {
         projektorAccessDomain: stack.projektorAccessDomain,
         warpAiBotServiceTokenClientId: stack.warpAiBotServiceTokenClientId,
         warpAiBotServiceTokenClientSecret: stack.warpAiBotServiceTokenClientSecret,
+        warpBotMeshServiceTokenClientId: stack.warpBotMeshServiceTokenClientId,
+        warpBotMeshServiceTokenClientSecret: stack.warpBotMeshServiceTokenClientSecret,
       })
       .apply((value) => {
         resolve(value)
@@ -166,31 +172,49 @@ describe('Deployment Access applications', () => {
 
   test('removes SAML resources and keeps only passkey, FateDB, and WARP enrollment policies', () => {
     expect(resources.filter((resource) => resource.name.includes('saml'))).toEqual([])
-    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(3)
+    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(4)
     expect(resources.filter((resource) => resource.type === groupType)).toHaveLength(1)
-    expect(resources.filter((resource) => resource.type === serviceTokenType)).toHaveLength(2)
+    expect(resources.filter((resource) => resource.type === serviceTokenType)).toHaveLength(3)
   })
 
-  test('provisions a protected WARP AI bot service token and imports the WARP enrollment app with Passkeys + Service Auth policies', () => {
-    const serviceToken = resources.find((resource) => resource.name === 'iac-prod-warp-ai-bot-service-token')
-    expect(serviceToken?.type).toBe(serviceTokenType)
-    expect(serviceToken?.inputs).toEqual({
+  test('provisions protected WARP AI bot and bot Mesh service tokens and imports the WARP enrollment app with Passkeys + Service Auth policies', () => {
+    const aiBotToken = resources.find((resource) => resource.name === 'iac-prod-warp-ai-bot-service-token')
+    expect(aiBotToken?.type).toBe(serviceTokenType)
+    expect(aiBotToken?.inputs).toEqual({
       accountId: 'test-account',
       duration: '8760h',
       name: 'iac-prod-warp-ai-bot',
     })
     expect(resourceOptions.get('iac-prod-warp-ai-bot-service-token')?.protect).toBe(true)
 
+    const botMeshToken = resources.find((resource) => resource.name === 'iac-prod-warp-bot-mesh-service-token')
+    expect(botMeshToken?.type).toBe(serviceTokenType)
+    expect(botMeshToken?.inputs).toEqual({
+      accountId: 'test-account',
+      duration: '8760h',
+      name: 'iac-prod-warp-bot-mesh',
+    })
+    expect(resourceOptions.get('iac-prod-warp-bot-mesh-service-token')?.protect).toBe(true)
+
     expect(resources.find((resource) => resource.name === 'iac-prod-allow-warp-enrollment-emails')).toBeUndefined()
 
-    const botPolicy = resources.find((resource) => resource.name === 'iac-prod-allow-warp-ai-bot-service-token')
-    expect(botPolicy?.inputs).toEqual({
+    const aiBotPolicy = resources.find((resource) => resource.name === 'iac-prod-allow-warp-ai-bot-service-token')
+    expect(aiBotPolicy?.inputs).toEqual({
       accountId: 'test-account',
       decision: 'non_identity',
       includes: [{ serviceToken: { tokenId: 'id-iac-prod-warp-ai-bot-service-token' } }],
       name: 'iac-prod-allow-warp-ai-bot-service-token',
     })
     expect(resourceOptions.get('iac-prod-allow-warp-ai-bot-service-token')?.protect).toBe(true)
+
+    const botMeshPolicy = resources.find((resource) => resource.name === 'iac-prod-allow-warp-bot-mesh-service-token')
+    expect(botMeshPolicy?.inputs).toEqual({
+      accountId: 'test-account',
+      decision: 'non_identity',
+      includes: [{ serviceToken: { tokenId: 'id-iac-prod-warp-bot-mesh-service-token' } }],
+      name: 'iac-prod-allow-warp-bot-mesh-service-token',
+    })
+    expect(resourceOptions.get('iac-prod-allow-warp-bot-mesh-service-token')?.protect).toBe(true)
 
     const warpApp = resources.find((resource) => resource.name === 'iac-prod-warp-device-enrollment')
     expect(warpApp?.inputs).toEqual({
@@ -201,6 +225,7 @@ describe('Deployment Access applications', () => {
       policies: [
         { id: 'id-iac-prod-must-authenticate-with-passkeys', precedence: 1 },
         { id: 'id-iac-prod-allow-warp-ai-bot-service-token', precedence: 2 },
+        { id: 'id-iac-prod-allow-warp-bot-mesh-service-token', precedence: 3 },
       ],
       sessionDuration: '24h',
       type: 'warp',
@@ -312,8 +337,11 @@ describe('Deployment Access applications', () => {
       projektorAccessDomain: 'projektor.totto2727.dev',
       warpAiBotServiceTokenClientId: 'client-id-iac-prod-warp-ai-bot-service-token',
       warpAiBotServiceTokenClientSecret: 'client-secret-iac-prod-warp-ai-bot-service-token',
+      warpBotMeshServiceTokenClientId: 'client-id-iac-prod-warp-bot-mesh-service-token',
+      warpBotMeshServiceTokenClientSecret: 'client-secret-iac-prod-warp-bot-mesh-service-token',
     })
     expect(await pulumi.isSecret(fatedbServiceTokenSecretOutput)).toBe(true)
     expect(await pulumi.isSecret(warpAiBotServiceTokenSecretOutput)).toBe(true)
+    expect(await pulumi.isSecret(warpBotMeshServiceTokenSecretOutput)).toBe(true)
   })
 })

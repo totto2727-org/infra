@@ -192,13 +192,55 @@ test('registers only native shared settings, not managed catalogs or other-app r
   const zeroTrustSettingsResources = resources.filter(
     (resource) => resource.type !== 'cloudflare:index/zeroTrustAccessServiceToken:ZeroTrustAccessServiceToken',
   )
-  expect(zeroTrustSettingsResources).toHaveLength(expectedResources.length + 2)
+  expect(zeroTrustSettingsResources).toHaveLength(expectedResources.length + 3)
   expect(resources.every((resource) => resource.type.startsWith('cloudflare:index/'))).toBe(true)
 })
 
-test('declares a protected AI bot custom device profile matched by Service Token UUID with Mesh-compatible excludes', () => {
+test('declares protected custom device profiles splitting Mesh-only guest OS and proxy-only AI bot roles by Service Token UUID', () => {
   const defaultProfile = resources.find((resource) => resource.name === 'iac-prod-default-device-profile')
   expect(defaultProfile?.inputs).not.toHaveProperty('excludes')
+
+  expect(resources.find((resource) => resource.name === 'iac-prod-bot-mesh-device-profile')).toEqual(
+    expect.objectContaining({
+      custom: true,
+      name: 'iac-prod-bot-mesh-device-profile',
+      type: 'cloudflare:index/zeroTrustDeviceCustomProfile:ZeroTrustDeviceCustomProfile',
+      inputs: {
+        accountId: 'test-account',
+        name: 'iac-prod-bot-mesh-device-profile',
+        description:
+          'Mesh-only WARP profile for guest host OS enrolled via warp-bot-mesh Service Token (100.80.2.0/24 Include-only, no Gateway HTTP inspection or auth-proxy).',
+        enabled: true,
+        precedence: 90,
+        match: 'identity.service_token_uuid == "id-iac-prod-warp-bot-mesh-service-token"',
+        allowModeSwitch: false,
+        allowUpdates: false,
+        allowedToLeave: true,
+        autoConnect: 0,
+        captivePortal: 180,
+        disableAutoFallback: false,
+        dnsSearchSuffixes: [],
+        excludeOfficeIps: false,
+        includes: [
+          {
+            address: '100.80.2.0/24',
+            description: 'Cloudflare Mesh AI bot device IPv4 subnet',
+          },
+        ],
+        registerInterfaceIpWithDns: true,
+        sccmVpnBoundarySupport: false,
+        serviceModeV2: { mode: 'warp' },
+        supportUrl: '',
+        switchLocked: false,
+        tunnelProtocol: 'masque',
+        uninstallProtection: false,
+      },
+    }),
+  )
+  const botMeshProfile = resources.find((resource) => resource.name === 'iac-prod-bot-mesh-device-profile')
+  expect(botMeshProfile?.inputs).not.toHaveProperty('excludes')
+  expect(options.get('iac-prod-bot-mesh-device-profile')).toEqual(expect.objectContaining({ protect: true }))
+  expect(options.get('iac-prod-bot-mesh-device-profile')).not.toHaveProperty('import')
 
   expect(resources.find((resource) => resource.name === 'iac-prod-ai-bot-device-profile')).toEqual(
     expect.objectContaining({
@@ -208,7 +250,8 @@ test('declares a protected AI bot custom device profile matched by Service Token
       inputs: {
         accountId: 'test-account',
         name: 'iac-prod-ai-bot-device-profile',
-        description: 'Full WARP profile for AI bot guests enrolled via Service Token (auth-proxy and Cloudflare Mesh).',
+        description:
+          'Local proxy WARP profile for proxy-only AI bot unkernel instances enrolled via warp-ai-bot Service Token (auth-proxy only, no Mesh).',
         enabled: true,
         precedence: 100,
         match: 'identity.service_token_uuid == "id-iac-prod-warp-ai-bot-service-token"',
@@ -221,8 +264,7 @@ test('declares a protected AI bot custom device profile matched by Service Token
         dnsSearchSuffixes: [],
         excludes: [
           { address: '10.0.0.0/8' },
-          { address: '100.64.0.0/12', description: 'CGNAT below Cloudflare Mesh 100.80.2.0/24 and 100.96.0.0/12' },
-          { address: '100.112.0.0/12', description: 'CGNAT above Cloudflare Mesh 100.96.0.0/12' },
+          { address: '100.64.0.0/10' },
           { address: '169.254.0.0/16', description: 'DHCP Unspecified' },
           { address: '172.16.0.0/12' },
           { address: '192.0.0.0/24' },
@@ -241,7 +283,7 @@ test('declares a protected AI bot custom device profile matched by Service Token
         excludeOfficeIps: false,
         registerInterfaceIpWithDns: true,
         sccmVpnBoundarySupport: false,
-        serviceModeV2: { mode: 'warp' },
+        serviceModeV2: { mode: 'proxy', port: 40000 },
         supportUrl: '',
         switchLocked: false,
         tunnelProtocol: 'masque',

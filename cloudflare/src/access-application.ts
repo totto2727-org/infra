@@ -1,6 +1,11 @@
 import * as cloudflare from '@pulumi/cloudflare'
 
-import { allowFatedbOpenConnectorServiceToken, allowPasskeys, allowWarpAiBotServiceToken } from './access-policy.ts'
+import {
+  allowFatedbOpenConnectorServiceToken,
+  allowPasskeys,
+  allowWarpAiBotServiceToken,
+  allowWarpBotMeshServiceToken,
+} from './access-policy.ts'
 import * as config from './config.ts'
 import { passkeys } from './identity-provider.ts'
 
@@ -122,6 +127,7 @@ export const warpDeviceEnrollment = new cloudflare.ZeroTrustAccessApplication(
     policies: [
       { id: allowPasskeys.id, precedence: 1 },
       { id: allowWarpAiBotServiceToken.id, precedence: 2 },
+      { id: allowWarpBotMeshServiceToken.id, precedence: 3 },
     ],
     sessionDuration: '24h',
     type: 'warp',

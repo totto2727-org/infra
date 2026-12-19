@@ -2,8 +2,11 @@ import * as cloudflare from '@pulumi/cloudflare'
 
 import * as config from './config.ts'
 
-// Cloudflare assigns `non_identity@<team-name>.cloudflareaccess.com` to devices
-// enrolled via a Service Token (Service Auth) policy.
+// Cloudflare assigns `non_identity@<team-name>.cloudflareaccess.com` to all devices
+// enrolled via a Service Token (Service Auth) policy. `ZeroTrustGatewayPolicy.identity` does not
+// support `identity.service_token_uuid`; Mesh-only `warp-bot-mesh` devices bypass Gateway HTTP
+// inspection and auth-proxy via their Split Tunnel Include-only (`100.80.2.0/24`) Device Profile,
+// plus `gatewayAuthProxyDoNotInspectPolicy` bypasses TLS decryption for all non-auth-proxy hosts.
 const serviceTokenEnrollmentEmail = 'non_identity@totto2727.cloudflareaccess.com'
 const serviceTokenIdentity = `identity.email in {"${serviceTokenEnrollmentEmail}"}`
 const nonServiceTokenIdentity = `not (identity.email in {"${serviceTokenEnrollmentEmail}"})`
