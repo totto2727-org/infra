@@ -216,12 +216,16 @@ test('declares protected custom device profiles splitting Mesh-only guest OS and
         allowModeSwitch: false,
         allowUpdates: false,
         allowedToLeave: true,
-        autoConnect: 0,
+        autoConnect: 10,
         captivePortal: 180,
         disableAutoFallback: false,
         dnsSearchSuffixes: [],
         excludeOfficeIps: false,
         includes: [
+          {
+            address: '100.96.0.0/12',
+            description: 'Cloudflare Mesh (WARP-to-WARP) default virtual IP range (return traffic for Human->Bot)',
+          },
           {
             address: '100.80.2.0/24',
             description: 'Cloudflare Mesh AI bot device IPv4 subnet',

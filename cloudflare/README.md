@@ -55,7 +55,7 @@ Human / owner devices log in via Passkeys in the browser, remain on the default 
 
 Headless Linux bot WARP registrations are split into two Service Token roles, differentiated by `identity.service_token_uuid` in `ZeroTrustDeviceCustomProfile`:
 
-- **Guest host OS (`warp-bot-mesh`)**: matches `iac-prod-bot-mesh-device-profile` (`mode: warp`, Split Tunnel Include-only `100.80.2.0/24`) so the host OS gets Mesh connectivity on the isolated `100.80.2.0/24` subnet with zero Gateway TLS decryption and zero `auth-proxy` injection.
+- **Guest host OS (`warp-bot-mesh`)**: matches `iac-prod-bot-mesh-device-profile` (`mode: warp`, `autoConnect: 10`, Split Tunnel Include-only `100.96.0.0/12` for Human->Bot return traffic + `100.80.2.0/24`; Bot->Human initiated connections remain blocked by Gateway L4 precedence 230) so the host OS gets Mesh connectivity on the isolated `100.80.2.0/24` subnet with zero Gateway TLS decryption and zero `auth-proxy` injection.
 - **Proxy-only `unkernel` (`warp-ai-bot`)**: matches `iac-prod-ai-bot-device-profile` (`mode: proxy`, `127.0.0.1:40000`, `100.64.0.0/10` excluded) so only explicitly proxied HTTP/HTTPS traffic enters Gateway for `auth-proxy` Worker forwarding, with no TUN interface or Mesh routing.
 
 Cloudflare assigns all Service Token enrollments the shared `non_identity@totto2727.cloudflareaccess.com` email (neither `ZeroTrustDeviceIpProfile.match` nor `ZeroTrustGatewayPolicy.identity` supports `identity.service_token_uuid`), so the `100.80.2.0/24` Device IP profile and Gateway L4/HTTP policies match that shared email while the two Device Custom Profiles enforce role separation. Existing bot registrations retain their previous virtual IP until re-registered.
