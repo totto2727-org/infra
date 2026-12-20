@@ -60,6 +60,7 @@ test.each([
   { repository: 'x', contexts: ['verify'] },
   { repository: 'open-connector', contexts: ['Lint, Typecheck & Test'] },
   { repository: 'unkernel-nixos', contexts: ['check-and-build'] },
+  { repository: 'tsukuyomi-lang', contexts: ['check', 'verify'] },
 ])('requires the current $repository CI checks without weakening branch protection', ({ repository, contexts }) => {
   expect(resources.find(({ name }) => name === `default-branch-totto2727-org-${repository}`)?.inputs).toMatchObject({
     conditions: { refName: { excludes: [], includes: ['~DEFAULT_BRANCH'] } },
@@ -112,6 +113,29 @@ test('adopts the existing public unkernel-nixos repository', () => {
     id: 'unkernel-nixos',
     inputs: { name: 'unkernel-nixos', visibility: 'public', hasIssues: true },
   })
+})
+
+test('declares the new public tsukuyomi-lang repository with autoInit and standard protections', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-tsukuyomi-lang')
+  expect(repository).toMatchObject({
+    inputs: {
+      autoInit: true,
+      description:
+        'Tsukuyomi (.tky): self-hosted Effect-typed ML language with Perceus RC, M:N fibers, Wasm/Native backends, and multi-target UI',
+      hasIssues: true,
+      isTemplate: false,
+      name: 'tsukuyomi-lang',
+      securityAndAnalysis: {
+        secretScanning: { status: 'enabled' },
+        secretScanningPushProtection: { status: 'enabled' },
+      },
+      visibility: 'public',
+    },
+  })
+  expect(repository?.id).toBe('')
+  expect(repository?.provider).toContain('pulumi:providers:github::totto2727-org::id-totto2727-org')
+  const alerts = resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-tsukuyomi-lang')
+  expect(alerts?.inputs).toMatchObject({ enabled: true, repository: 'tsukuyomi-lang' })
 })
 
 test.each([
