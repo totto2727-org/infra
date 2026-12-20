@@ -83,10 +83,6 @@ export const totto2727OrgProjektorRepositoryName = org.projektor.repository.name
 export const totto2727OrgProjektorRulesetId = org.projektor.ruleset.id
 export const totto2727OrgProjektorVulnerabilityAlertId = org.projektor.vulnerabilityAlerts.id
 
-export const totto2727OrgReyloRepositoryName = org.reylo.repository.name
-export const totto2727OrgReyloRulesetId = org.reylo.ruleset.id
-export const totto2727OrgReyloVulnerabilityAlertId = org.reylo.vulnerabilityAlerts.id
-
 export const totto2727OrgSyntreeMbtRepositoryName = org.syntreeMbt.repository.name
 export const totto2727OrgSyntreeMbtRulesetId = org.syntreeMbt.ruleset.id
 export const totto2727OrgSyntreeMbtVulnerabilityAlertId = org.syntreeMbt.vulnerabilityAlerts.id
