@@ -203,6 +203,10 @@ export const totto2727OrgTsukuyomiLangRepositoryName = org.tsukuyomiLang.reposit
 export const totto2727OrgTsukuyomiLangRulesetId = org.tsukuyomiLang.ruleset.id
 export const totto2727OrgTsukuyomiLangVulnerabilityAlertId = org.tsukuyomiLang.vulnerabilityAlerts.id
 
+export const totto2727OrgTsukuyomiBenchmarksRepositoryName = org.tsukuyomiBenchmarks.repository.name
+export const totto2727OrgTsukuyomiBenchmarksRulesetId = org.tsukuyomiBenchmarks.ruleset.id
+export const totto2727OrgTsukuyomiBenchmarksVulnerabilityAlertId = org.tsukuyomiBenchmarks.vulnerabilityAlerts.id
+
 export const totto2727DotfilesNixRepositoryName = dotfiles.nix.repository.name
 export const totto2727DotfilesNixRulesetId = dotfiles.nix.ruleset.id
 export const totto2727DotfilesNixVulnerabilityAlertId = dotfiles.nix.vulnerabilityAlerts.id
