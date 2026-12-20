@@ -324,3 +324,8 @@ export const unkernelNixos = createRepository(
   ['check-and-build'],
   { import: 'unkernel-nixos' },
 )
+export const tsukuyomiLang = createRepository('tsukuyomi-lang', {
+  autoInit: true,
+  description:
+    'Tsukuyomi (.tky): self-hosted Effect-typed ML language with Perceus RC, M:N fibers, Wasm/Native backends, and multi-target UI',
+})

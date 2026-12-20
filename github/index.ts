@@ -199,6 +199,10 @@ export const totto2727OrgUnkernelNixosRepositoryName = org.unkernelNixos.reposit
 export const totto2727OrgUnkernelNixosRulesetId = org.unkernelNixos.ruleset.id
 export const totto2727OrgUnkernelNixosVulnerabilityAlertId = org.unkernelNixos.vulnerabilityAlerts.id
 
+export const totto2727OrgTsukuyomiLangRepositoryName = org.tsukuyomiLang.repository.name
+export const totto2727OrgTsukuyomiLangRulesetId = org.tsukuyomiLang.ruleset.id
+export const totto2727OrgTsukuyomiLangVulnerabilityAlertId = org.tsukuyomiLang.vulnerabilityAlerts.id
+
 export const totto2727DotfilesNixRepositoryName = dotfiles.nix.repository.name
 export const totto2727DotfilesNixRulesetId = dotfiles.nix.ruleset.id
 export const totto2727DotfilesNixVulnerabilityAlertId = dotfiles.nix.vulnerabilityAlerts.id
