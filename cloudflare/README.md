@@ -46,7 +46,7 @@ values:
     cloudflare:apiToken: ${cloudflare.CLOUDFLARE_API_TOKEN}
 ```
 
-Deploy the six `auth-proxy` Workers (`auth-proxy-github`, `auth-proxy-fatedb`, `auth-proxy-cloudflare-browser`, `auth-proxy-context7`, `auth-proxy-monid`, `auth-proxy-projektor`) before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorkers` can resolve their immutable IDs.
+Deploy the seven `auth-proxy` Workers (`auth-proxy-github`, `auth-proxy-fatedb`, `auth-proxy-cloudflare-browser`, `auth-proxy-context7`, `auth-proxy-monid`, `auth-proxy-projektor`, `auth-proxy-nix-cache`) before running `just cloudflare-preview` / `just cloudflare-up` so `cloudflare.getWorkers` can resolve their immutable IDs.
 Service credentials for `auth-proxy` are managed as Worker secrets on each dedicated service Worker (`auth-proxy-fatedb` has no secrets), not in this stack.
 
 ## 3. Headless Linux Bot WARP Enrollment (`mdm.xml`)

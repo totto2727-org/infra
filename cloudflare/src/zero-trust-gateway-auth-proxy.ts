@@ -17,6 +17,7 @@ const authProxyCloudflareBrowserWorkerName = 'auth-proxy-cloudflare-browser'
 const authProxyContext7WorkerName = 'auth-proxy-context7'
 const authProxyMonidWorkerName = 'auth-proxy-monid'
 const authProxyProjektorWorkerName = 'auth-proxy-projektor'
+const authProxyNixCacheWorkerName = 'auth-proxy-nix-cache'
 const workerCatalogLimit = 1000
 
 const githubAuthProxyHosts = ['github.com', 'api.github.com', 'uploads.github.com'] as const
@@ -29,6 +30,8 @@ const projektorAuthProxyHost = 'projektor-api.totto2727.dev'
 const projektorAuthProxyHosts = [projektorAuthProxyHost] as const
 const fatedbAuthProxyHost = 'fatedb-api.totto2727.dev'
 const fatedbAuthProxyHosts = [fatedbAuthProxyHost] as const
+const nixCacheAuthProxyHost = 'nix-cache-api.totto2727.dev'
+const nixCacheAuthProxyHosts = [nixCacheAuthProxyHost] as const
 
 const allAuthProxyHosts = [
   ...githubAuthProxyHosts,
@@ -37,6 +40,7 @@ const allAuthProxyHosts = [
   ...monidAuthProxyHosts,
   ...projektorAuthProxyHosts,
   ...fatedbAuthProxyHosts,
+  ...nixCacheAuthProxyHosts,
 ] as const
 
 function buildHostTraffic(selector: 'http.conn.hostname' | 'http.request.host', hosts: readonly string[]) {
@@ -90,6 +94,10 @@ export const authProxyProjektorWorkerId = workersCatalog.apply(({ results }) =>
   resolveWorkerId(results, authProxyProjektorWorkerName),
 )
 
+export const authProxyNixCacheWorkerId = workersCatalog.apply(({ results }) =>
+  resolveWorkerId(results, authProxyNixCacheWorkerName),
+)
+
 // Defense-in-depth: bypass TLS decryption for all human / non-service-token devices
 // so browser-enrolled devices are never inspected even if traffic reaches Gateway.
 export const gatewayAuthProxyNonServiceTokenDoNotInspectPolicy = new cloudflare.ZeroTrustGatewayPolicy(
@@ -107,7 +115,7 @@ export const gatewayAuthProxyNonServiceTokenDoNotInspectPolicy = new cloudflare.
   { protect: true },
 )
 
-// Bypass TLS decryption for all hosts outside the nine auth-proxy target hosts.
+// Bypass TLS decryption for all hosts outside the ten auth-proxy target hosts.
 // Gateway evaluates Do Not Inspect ("off") policies before TLS decryption, so only
 // connection-level selectors like `http.conn.hostname` (SNI/host) are allowed here.
 export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewayPolicy(
@@ -126,7 +134,7 @@ export const gatewayAuthProxyDoNotInspectPolicy = new cloudflare.ZeroTrustGatewa
 )
 
 // Forward decrypted HTTPS traffic for each service to its dedicated single-service Worker.
-// Precedences 110–160 avoid colliding with the retired single-Worker policy (100) during cutover.
+// Precedences 110–170 avoid colliding with the retired single-Worker policy (100) during cutover.
 // Scoped exclusively to Service Token enrolled AI bot devices.
 // Cloudflare Gateway rejects mixing connection-layer `http.conn.hostname` and L7 `http.request.host`
 // in `action: "forward"` policies (code 2091), so Forward rules route strictly on `http.request.host`;
@@ -251,6 +259,27 @@ export const gatewayAuthProxyProjektorForwardPolicy = new cloudflare.ZeroTrustGa
     ruleSettings: {
       forward: {
         workerId: authProxyProjektorWorkerId,
+      },
+    },
+  },
+  { protect: true },
+)
+
+export const gatewayAuthProxyNixCacheForwardPolicy = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-auth-proxy-nix-cache-forward'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-auth-proxy-nix-cache-forward'),
+    description: 'Forward Nix Cache API traffic to the auth-proxy-nix-cache Worker.',
+    action: 'forward',
+    enabled: true,
+    filters: ['http'],
+    identity: serviceTokenIdentity,
+    precedence: 170,
+    traffic: `http.request.host == "${nixCacheAuthProxyHost}"`,
+    ruleSettings: {
+      forward: {
+        workerId: authProxyNixCacheWorkerId,
       },
     },
   },

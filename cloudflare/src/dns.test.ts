@@ -24,11 +24,12 @@ beforeAll(async () => {
   const monitor = getMonitor()
   if (!monitor) throw new Error('Pulumi mock monitor is required')
   const registration = vi.spyOn(monitor, 'registerResource')
-  const { browserApiDns, dmarc, fatedbApiDns } = await import('./dns.ts')
+  const { browserApiDns, dmarc, fatedbApiDns, nixCacheApiDns } = await import('./dns.ts')
   await Promise.all([
     new Promise<void>((resolve) => dmarc.id.apply(() => resolve())),
     new Promise<void>((resolve) => fatedbApiDns.id.apply(() => resolve())),
     new Promise<void>((resolve) => browserApiDns.id.apply(() => resolve())),
+    new Promise<void>((resolve) => nixCacheApiDns.id.apply(() => resolve())),
   ])
   for (const [request] of registration.mock.calls) {
     imports.push({ name: request.getName(), id: request.getImportid(), protect: request.getProtect() === true })
@@ -55,6 +56,11 @@ describe('Shared DNS adoption', () => {
       },
       {
         name: 'iac-prod-dns-browser-api',
+        id: '',
+        protect: true,
+      },
+      {
+        name: 'iac-prod-dns-nix-cache-api',
         id: '',
         protect: true,
       },
@@ -95,6 +101,19 @@ describe('Shared DNS adoption', () => {
         inputs: {
           zoneId: '502c8e36ae3b0e13da67e015e67c6b35',
           name: 'browser-api.totto2727.dev',
+          type: 'AAAA',
+          content: '100::',
+          ttl: 1,
+          proxied: true,
+          tags: [],
+        },
+      },
+      {
+        type: 'cloudflare:index/dnsRecord:DnsRecord',
+        name: 'iac-prod-dns-nix-cache-api',
+        inputs: {
+          zoneId: '502c8e36ae3b0e13da67e015e67c6b35',
+          name: 'nix-cache-api.totto2727.dev',
           type: 'AAAA',
           content: '100::',
           ttl: 1,

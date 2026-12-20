@@ -40,5 +40,6 @@ export {
   authProxyFatedbWorkerId,
   authProxyGithubWorkerId,
   authProxyMonidWorkerId,
+  authProxyNixCacheWorkerId,
   authProxyProjektorWorkerId,
 } from './src/zero-trust-gateway-auth-proxy.ts'
