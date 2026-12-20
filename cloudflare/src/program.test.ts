@@ -24,6 +24,7 @@ beforeAll(async () => {
                 { id: '33333333333333333333333333333333', name: 'auth-proxy-context7' },
                 { id: '44444444444444444444444444444444', name: 'auth-proxy-monid' },
                 { id: '55555555555555555555555555555555', name: 'auth-proxy-projektor' },
+                { id: '66666666666666666666666666666666', name: 'auth-proxy-nix-cache' },
               ],
             }
           default:
@@ -115,6 +116,7 @@ describe('Cloudflare program ownership', () => {
       { name: '_dmarc.totto2727.dev', type: 'TXT' },
       { name: 'fatedb-api.totto2727.dev', type: 'AAAA' },
       { name: 'browser-api.totto2727.dev', type: 'AAAA' },
+      { name: 'nix-cache-api.totto2727.dev', type: 'AAAA' },
     ])
     expect(resources.filter(({ type }) => type === 'cloudflare:index/emailRoutingDns:EmailRoutingDns')).toHaveLength(2)
     expect(new Set(dns.map(({ inputs }) => `${String(inputs.name)}/${String(inputs.type)}`)).size).toBe(dns.length)
