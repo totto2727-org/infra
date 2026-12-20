@@ -103,8 +103,9 @@ export const defaultDeviceProfile = new cloudflare.ZeroTrustDeviceDefaultProfile
 )
 
 // Dedicated Mesh-only WARP profile for guest host OS enrolled via the warp-bot-mesh Service Token.
-// Uses Split Tunnel Include-only with the AI bot Mesh IPv4 subnet (100.80.2.0/24) so internet HTTP/HTTPS
-// traffic never enters WARP or Gateway (zero TLS decryption / zero auth-proxy injection).
+// Uses Split Tunnel Include-only with 100.96.0.0/12 (for Human->Bot return traffic; Bot->Human
+// initiated connections are blocked by Gateway L4 precedence 230) and 100.80.2.0/24 so internet
+// HTTP/HTTPS traffic never enters WARP or Gateway (zero TLS decryption / zero auth-proxy injection).
 export const botMeshDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
   config.resourceName('bot-mesh-device-profile'),
   {
@@ -118,12 +119,16 @@ export const botMeshDeviceProfile = new cloudflare.ZeroTrustDeviceCustomProfile(
     allowModeSwitch: false,
     allowUpdates: false,
     allowedToLeave: true,
-    autoConnect: 0,
+    autoConnect: 10,
     captivePortal: 180,
     disableAutoFallback: false,
     dnsSearchSuffixes: [],
     excludeOfficeIps: false,
     includes: [
+      {
+        address: '100.96.0.0/12',
+        description: 'Cloudflare Mesh (WARP-to-WARP) default virtual IP range (return traffic for Human->Bot)',
+      },
       {
         address: '100.80.2.0/24',
         description: 'Cloudflare Mesh AI bot device IPv4 subnet',
