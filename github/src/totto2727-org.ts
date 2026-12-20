@@ -329,3 +329,8 @@ export const tsukuyomiLang = createRepository('tsukuyomi-lang', {
   description:
     'Tsukuyomi (.tky): self-hosted Effect-typed ML language with Perceus RC, M:N fibers, Wasm/Native backends, and multi-target UI',
 })
+export const tsukuyomiBenchmarks = createRepository('tsukuyomi-benchmarks', {
+  autoInit: false,
+  description:
+    'Multi-language compiler and generated-artifact benchmarks and Effect TS / MoonBit compatibility matrix for Tsukuyomi',
+})

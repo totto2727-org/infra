@@ -61,6 +61,7 @@ test.each([
   { repository: 'open-connector', contexts: ['Lint, Typecheck & Test'] },
   { repository: 'unkernel-nixos', contexts: ['check-and-build'] },
   { repository: 'tsukuyomi-lang', contexts: ['check', 'verify'] },
+  { repository: 'tsukuyomi-benchmarks', contexts: ['check', 'verify'] },
 ])('requires the current $repository CI checks without weakening branch protection', ({ repository, contexts }) => {
   expect(resources.find(({ name }) => name === `default-branch-totto2727-org-${repository}`)?.inputs).toMatchObject({
     conditions: { refName: { excludes: [], includes: ['~DEFAULT_BRANCH'] } },
@@ -136,6 +137,29 @@ test('declares the new public tsukuyomi-lang repository with autoInit and standa
   expect(repository?.provider).toContain('pulumi:providers:github::totto2727-org::id-totto2727-org')
   const alerts = resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-tsukuyomi-lang')
   expect(alerts?.inputs).toMatchObject({ enabled: true, repository: 'tsukuyomi-lang' })
+})
+
+test('declares the new public tsukuyomi-benchmarks repository without autoInit and with standard protections', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-tsukuyomi-benchmarks')
+  expect(repository).toMatchObject({
+    inputs: {
+      autoInit: false,
+      description:
+        'Multi-language compiler and generated-artifact benchmarks and Effect TS / MoonBit compatibility matrix for Tsukuyomi',
+      hasIssues: true,
+      isTemplate: false,
+      name: 'tsukuyomi-benchmarks',
+      securityAndAnalysis: {
+        secretScanning: { status: 'enabled' },
+        secretScanningPushProtection: { status: 'enabled' },
+      },
+      visibility: 'public',
+    },
+  })
+  expect(repository?.id).toBe('')
+  expect(repository?.provider).toContain('pulumi:providers:github::totto2727-org::id-totto2727-org')
+  const alerts = resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-tsukuyomi-benchmarks')
+  expect(alerts?.inputs).toMatchObject({ enabled: true, repository: 'tsukuyomi-benchmarks' })
 })
 
 test.each([
