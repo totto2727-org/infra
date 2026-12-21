@@ -334,3 +334,9 @@ export const tsukuyomiBenchmarks = createRepository('tsukuyomi-benchmarks', {
   description:
     'Multi-language compiler and generated-artifact benchmarks and Effect TS / MoonBit compatibility matrix for Tsukuyomi',
 })
+export const tsukuyomiWasm = createRepository('tsukuyomi-wasm', {
+  autoInit: false,
+  description:
+    'Versioned self-hosted Tsukuyomi Wasm compiler seeds (tky.wasm) and minimal Cloudflare Workers distribution',
+  homepageUrl: 'https://tsukuyomi-wasm.totto2727.dev',
+})

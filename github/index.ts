@@ -207,6 +207,10 @@ export const totto2727OrgTsukuyomiBenchmarksRepositoryName = org.tsukuyomiBenchm
 export const totto2727OrgTsukuyomiBenchmarksRulesetId = org.tsukuyomiBenchmarks.ruleset.id
 export const totto2727OrgTsukuyomiBenchmarksVulnerabilityAlertId = org.tsukuyomiBenchmarks.vulnerabilityAlerts.id
 
+export const totto2727OrgTsukuyomiWasmRepositoryName = org.tsukuyomiWasm.repository.name
+export const totto2727OrgTsukuyomiWasmRulesetId = org.tsukuyomiWasm.ruleset.id
+export const totto2727OrgTsukuyomiWasmVulnerabilityAlertId = org.tsukuyomiWasm.vulnerabilityAlerts.id
+
 export const totto2727DotfilesNixRepositoryName = dotfiles.nix.repository.name
 export const totto2727DotfilesNixRulesetId = dotfiles.nix.ruleset.id
 export const totto2727DotfilesNixVulnerabilityAlertId = dotfiles.nix.vulnerabilityAlerts.id

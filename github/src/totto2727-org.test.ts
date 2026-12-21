@@ -62,6 +62,7 @@ test.each([
   { repository: 'unkernel-nixos', contexts: ['check-and-build'] },
   { repository: 'tsukuyomi-lang', contexts: ['check', 'verify'] },
   { repository: 'tsukuyomi-benchmarks', contexts: ['check', 'verify'] },
+  { repository: 'tsukuyomi-wasm', contexts: ['check', 'verify'] },
 ])('requires the current $repository CI checks without weakening branch protection', ({ repository, contexts }) => {
   expect(resources.find(({ name }) => name === `default-branch-totto2727-org-${repository}`)?.inputs).toMatchObject({
     conditions: { refName: { excludes: [], includes: ['~DEFAULT_BRANCH'] } },
@@ -160,6 +161,30 @@ test('declares the new public tsukuyomi-benchmarks repository without autoInit a
   expect(repository?.provider).toContain('pulumi:providers:github::totto2727-org::id-totto2727-org')
   const alerts = resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-tsukuyomi-benchmarks')
   expect(alerts?.inputs).toMatchObject({ enabled: true, repository: 'tsukuyomi-benchmarks' })
+})
+
+test('declares the new public tsukuyomi-wasm repository without autoInit and with standard protections', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-tsukuyomi-wasm')
+  expect(repository).toMatchObject({
+    inputs: {
+      autoInit: false,
+      description:
+        'Versioned self-hosted Tsukuyomi Wasm compiler seeds (tky.wasm) and minimal Cloudflare Workers distribution',
+      hasIssues: true,
+      homepageUrl: 'https://tsukuyomi-wasm.totto2727.dev',
+      isTemplate: false,
+      name: 'tsukuyomi-wasm',
+      securityAndAnalysis: {
+        secretScanning: { status: 'enabled' },
+        secretScanningPushProtection: { status: 'enabled' },
+      },
+      visibility: 'public',
+    },
+  })
+  expect(repository?.id).toBe('')
+  expect(repository?.provider).toContain('pulumi:providers:github::totto2727-org::id-totto2727-org')
+  const alerts = resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-tsukuyomi-wasm')
+  expect(alerts?.inputs).toMatchObject({ enabled: true, repository: 'tsukuyomi-wasm' })
 })
 
 test.each([
