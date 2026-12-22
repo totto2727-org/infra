@@ -10,6 +10,7 @@ const groupType = 'cloudflare:index/zeroTrustAccessGroup:ZeroTrustAccessGroup'
 const resources: pulumi.runtime.MockResourceArgs[] = []
 const resourceOptions = new Map<string, pulumi.CustomResourceOptions>()
 let fatedbServiceTokenSecretOutput: pulumi.Output<string>
+let nixCacheCiServiceTokenSecretOutput: pulumi.Output<string>
 let warpAiBotServiceTokenSecretOutput: pulumi.Output<string>
 let warpBotMeshServiceTokenSecretOutput: pulumi.Output<string>
 let outputs: {
@@ -19,6 +20,10 @@ let outputs: {
   fatedbAccessDomain: string
   fatedbOpenConnectorServiceTokenClientId: string
   fatedbOpenConnectorServiceTokenClientSecret: string
+  nixCacheCiAccessAudience: string
+  nixCacheCiAccessDomain: string
+  nixCacheCiServiceTokenClientId: string
+  nixCacheCiServiceTokenClientSecret: string
   openConnectorAccessAudience: string
   openConnectorAccessDomain: string
   projektorAccessAudience: string
@@ -88,6 +93,7 @@ beforeAll(async () => {
     })
     const stack = await import('../index.ts')
     fatedbServiceTokenSecretOutput = stack.fatedbOpenConnectorServiceTokenClientSecret
+    nixCacheCiServiceTokenSecretOutput = stack.nixCacheCiServiceTokenClientSecret
     warpAiBotServiceTokenSecretOutput = stack.warpAiBotServiceTokenClientSecret
     warpBotMeshServiceTokenSecretOutput = stack.warpBotMeshServiceTokenClientSecret
     const { promise, resolve } = Promise.withResolvers<typeof outputs>()
@@ -99,6 +105,10 @@ beforeAll(async () => {
         fatedbAccessDomain: stack.fatedbAccessDomain,
         fatedbOpenConnectorServiceTokenClientId: stack.fatedbOpenConnectorServiceTokenClientId,
         fatedbOpenConnectorServiceTokenClientSecret: stack.fatedbOpenConnectorServiceTokenClientSecret,
+        nixCacheCiAccessAudience: stack.nixCacheCiAccessAudience,
+        nixCacheCiAccessDomain: stack.nixCacheCiAccessDomain,
+        nixCacheCiServiceTokenClientId: stack.nixCacheCiServiceTokenClientId,
+        nixCacheCiServiceTokenClientSecret: stack.nixCacheCiServiceTokenClientSecret,
         openConnectorAccessAudience: stack.openConnectorAccessAudience,
         openConnectorAccessDomain: stack.openConnectorAccessDomain,
         projektorAccessAudience: stack.projektorAccessAudience,
@@ -171,11 +181,58 @@ describe('Deployment Access applications', () => {
     }
   })
 
-  test('removes SAML resources and keeps only passkey, FateDB, and WARP enrollment policies', () => {
+  test('removes SAML resources and keeps only passkey, FateDB, Nix Cache CI, and WARP enrollment policies', () => {
     expect(resources.filter((resource) => resource.name.includes('saml'))).toEqual([])
-    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(4)
+    expect(resources.filter((resource) => resource.type === policyType)).toHaveLength(5)
     expect(resources.filter((resource) => resource.type === groupType)).toHaveLength(1)
-    expect(resources.filter((resource) => resource.type === serviceTokenType)).toHaveLength(3)
+    expect(resources.filter((resource) => resource.type === serviceTokenType)).toHaveLength(4)
+  })
+
+  test('provisions a protected service-token-only Access application for nix-cache-ci isolated from WARP and other apps', () => {
+    const serviceToken = resources.find((resource) => resource.name === 'iac-prod-nix-cache-ci-service-token')
+    expect(serviceToken?.type).toBe(serviceTokenType)
+    expect(serviceToken?.inputs).toEqual({
+      accountId: 'test-account',
+      duration: '8760h',
+      name: 'iac-prod-nix-cache-ci',
+    })
+    expect(resourceOptions.get('iac-prod-nix-cache-ci-service-token')?.protect).toBe(true)
+
+    const policy = resources.find((resource) => resource.name === 'iac-prod-allow-nix-cache-ci-service-token')
+    expect(policy?.type).toBe(policyType)
+    expect(policy?.inputs).toEqual({
+      accountId: 'test-account',
+      decision: 'non_identity',
+      includes: [{ serviceToken: { tokenId: 'id-iac-prod-nix-cache-ci-service-token' } }],
+      name: 'iac-prod-allow-nix-cache-ci-service-token',
+    })
+    expect(resourceOptions.get('iac-prod-allow-nix-cache-ci-service-token')?.protect).toBe(true)
+
+    const nixCacheCiApp = resources.find((resource) => resource.name === 'iac-prod-nix-cache-ci')
+    expect(nixCacheCiApp?.type).toBe(applicationType)
+    expect(nixCacheCiApp?.inputs).toMatchObject({
+      accountId: 'test-account',
+      allowedIdps: [],
+      appLauncherVisible: false,
+      autoRedirectToIdentity: false,
+      destinations: [{ type: 'public', uri: 'nix-cache-ci.totto2727.dev' }],
+      domain: 'nix-cache-ci.totto2727.dev',
+      name: 'iac-prod-nix-cache-ci',
+      policies: [{ id: 'id-iac-prod-allow-nix-cache-ci-service-token', precedence: 1 }],
+      sessionDuration: '24h',
+      type: 'self_hosted',
+    })
+    expect(resourceOptions.get('iac-prod-nix-cache-ci')?.protect).toBe(true)
+
+    // Ensure the nix-cache-ci policy is attached ONLY to iac-prod-nix-cache-ci and never to WARP or other apps.
+    const appsUsingNixCachePolicy = resources
+      .filter((resource) => resource.type === applicationType)
+      .filter((application) => {
+        const policies = application.inputs.policies as { id: string }[] | undefined
+        return policies?.some((item) => item.id === 'id-iac-prod-allow-nix-cache-ci-service-token') ?? false
+      })
+      .map((application) => application.name)
+    expect(appsUsingNixCachePolicy).toEqual(['iac-prod-nix-cache-ci'])
   })
 
   test('provisions protected WARP AI bot and bot Mesh service tokens and imports the WARP enrollment app with Passkeys + Service Auth policies', () => {
@@ -324,7 +381,7 @@ describe('Deployment Access applications', () => {
     }
   })
 
-  test('exports distinct provider audiences and FateDB service token credentials with secret protection', async () => {
+  test('exports distinct provider audiences and service token credentials with secret protection', async () => {
     expect(outputs).toEqual({
       cloudflareOsAccessAudience: 'aud-iac-prod-cloudflare-os',
       cloudflareOsAccessDomain: 'cloudflare.totto2727.dev',
@@ -332,6 +389,10 @@ describe('Deployment Access applications', () => {
       fatedbAccessDomain: 'fatedb.totto2727.dev',
       fatedbOpenConnectorServiceTokenClientId: 'client-id-iac-prod-fatedb-open-connector-service-token',
       fatedbOpenConnectorServiceTokenClientSecret: 'client-secret-iac-prod-fatedb-open-connector-service-token',
+      nixCacheCiAccessAudience: 'aud-iac-prod-nix-cache-ci',
+      nixCacheCiAccessDomain: 'nix-cache-ci.totto2727.dev',
+      nixCacheCiServiceTokenClientId: 'client-id-iac-prod-nix-cache-ci-service-token',
+      nixCacheCiServiceTokenClientSecret: 'client-secret-iac-prod-nix-cache-ci-service-token',
       openConnectorAccessAudience: 'aud-iac-prod-open-connector',
       openConnectorAccessDomain: 'open-connector.totto2727.dev',
       projektorAccessAudience: 'aud-iac-prod-projektor',
@@ -342,6 +403,7 @@ describe('Deployment Access applications', () => {
       warpBotMeshServiceTokenClientSecret: 'client-secret-iac-prod-warp-bot-mesh-service-token',
     })
     expect(await pulumi.isSecret(fatedbServiceTokenSecretOutput)).toBe(true)
+    expect(await pulumi.isSecret(nixCacheCiServiceTokenSecretOutput)).toBe(true)
     expect(await pulumi.isSecret(warpAiBotServiceTokenSecretOutput)).toBe(true)
     expect(await pulumi.isSecret(warpBotMeshServiceTokenSecretOutput)).toBe(true)
   })
