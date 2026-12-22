@@ -41,3 +41,16 @@ export const warpBotMeshServiceToken = new cloudflare.ZeroTrustAccessServiceToke
 
 export const warpBotMeshServiceTokenClientId = warpBotMeshServiceToken.clientId
 export const warpBotMeshServiceTokenClientSecret = pulumi.secret(warpBotMeshServiceToken.clientSecret)
+
+export const nixCacheCiServiceToken = new cloudflare.ZeroTrustAccessServiceToken(
+  config.resourceName('nix-cache-ci-service-token'),
+  {
+    accountId: config.accountID,
+    duration: '8760h',
+    name: config.resourceName('nix-cache-ci'),
+  },
+  { protect: true },
+)
+
+export const nixCacheCiServiceTokenClientId = nixCacheCiServiceToken.clientId
+export const nixCacheCiServiceTokenClientSecret = pulumi.secret(nixCacheCiServiceToken.clientSecret)

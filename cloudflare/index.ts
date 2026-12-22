@@ -20,6 +20,8 @@ export {
   cloudflareOsAccessDomain,
   fatedbAccessAudience,
   fatedbAccessDomain,
+  nixCacheCiAccessAudience,
+  nixCacheCiAccessDomain,
   openConnectorAccessAudience,
   openConnectorAccessDomain,
   projektorAccessAudience,
@@ -28,6 +30,8 @@ export {
 export {
   fatedbOpenConnectorServiceTokenClientId,
   fatedbOpenConnectorServiceTokenClientSecret,
+  nixCacheCiServiceTokenClientId,
+  nixCacheCiServiceTokenClientSecret,
   warpAiBotServiceTokenClientId,
   warpAiBotServiceTokenClientSecret,
   warpBotMeshServiceTokenClientId,
