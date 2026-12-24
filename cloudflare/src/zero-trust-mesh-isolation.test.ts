@@ -32,6 +32,8 @@ beforeAll(async () => {
     await Promise.all(
       [
         mesh.aiBotDeviceSubnet,
+        mesh.orcaAllow,
+        mesh.orcaBlock,
         mesh.aiBotDeviceIpProfile,
         mesh.gatewayMeshHumanToBotAllowPolicy,
         mesh.gatewayMeshBotToBotAllowPolicy,
@@ -46,7 +48,7 @@ afterAll(() => vi.unstubAllEnvs())
 
 describe('WARP Mesh AI bot IPv4 subnet isolation', () => {
   test('provisions only the protected AI bot Device IP subnet and profile while humans stay on default 100.96.0.0/12', () => {
-    expect(resources).toHaveLength(5)
+    expect(resources).toHaveLength(7)
 
     expect(resources.find((resource) => resource.name === 'iac-prod-ai-bot-device-subnet')).toEqual(
       expect.objectContaining({
@@ -143,4 +145,28 @@ describe('WARP Mesh AI bot IPv4 subnet isolation', () => {
       }),
     )
   })
+})
+
+test('restricts each Orca socket to TCP from the other three peers before general Mesh rules', () => {
+  const pairs = ['100.96.0.1:6768', '100.96.0.2:17672', '100.96.0.4:17674', '100.80.2.2:16768']
+  const targets = pairs.map((pair) => {
+    const [ip, port] = pair.split(':')
+    return `(net.dst.ip in {${ip}} and net.dst.port == ${port})`
+  })
+  const routes = targets.map(
+    (target, i) =>
+      `(ip.src[*] in {${pairs
+        .filter((_, j) => i !== j)
+        .map((pair) => pair.split(':')[0])
+        .join(' ')}} and ${target})`,
+  )
+  for (const [action, precedence, traffic] of [
+    ['allow', 190, `net.protocol == "tcp" and (${routes.join(' or ')})`],
+    ['block', 200, targets.join(' or ')],
+  ] as const) {
+    expect(resources.find((resource) => resource.name === `iac-prod-gateway-mesh-orca-${action}`)).toMatchObject({
+      type: gatewayPolicyType,
+      inputs: { action, precedence, traffic, enabled: true, filters: ['l4'] },
+    })
+  }
 })

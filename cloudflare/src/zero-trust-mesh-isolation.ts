@@ -96,3 +96,49 @@ export const gatewayMeshBotBlockNonBotPolicy = new cloudflare.ZeroTrustGatewayPo
   },
   { protect: true },
 )
+
+// Recheck WARP registrations before deployment and whenever a peer re-enrolls.
+const orcaPeers = [
+  { ip: '100.96.0.1', port: 6768 },
+  { ip: '100.96.0.2', port: 17672 },
+  { ip: '100.96.0.4', port: 17674 },
+  { ip: '100.80.2.2', port: 16768 },
+]
+
+const destinations = orcaPeers.map(({ ip, port }) => `(net.dst.ip in {${ip}} and net.dst.port == ${port})`)
+const routes = orcaPeers.map(({ ip }, index) => {
+  const sources = orcaPeers
+    .filter((peer) => peer.ip !== ip)
+    .map((peer) => peer.ip)
+    .join(' ')
+  return `(ip.src[*] in {${sources}} and ${destinations[index]})`
+})
+
+// Install the fallback first so partial deployment fails closed.
+export const orcaBlock = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-mesh-orca-block'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-mesh-orca-block'),
+    action: 'block',
+    enabled: true,
+    filters: ['l4'],
+    precedence: 200,
+    traffic: destinations.join(' or '),
+  },
+  { protect: true },
+)
+
+export const orcaAllow = new cloudflare.ZeroTrustGatewayPolicy(
+  config.resourceName('gateway-mesh-orca-allow'),
+  {
+    accountId: config.accountID,
+    name: config.resourceName('gateway-mesh-orca-allow'),
+    action: 'allow',
+    enabled: true,
+    filters: ['l4'],
+    precedence: 190,
+    traffic: `net.protocol == "tcp" and (${routes.join(' or ')})`,
+  },
+  { protect: true, dependsOn: [orcaBlock] },
+)
