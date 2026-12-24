@@ -106,12 +106,13 @@ const orcaPeers = [
 ]
 
 const destinations = orcaPeers.map(({ ip, port }) => `(net.dst.ip in {${ip}} and net.dst.port == ${port})`)
+// Gateway logs record WARP CGNAT addresses in SourceInternalIP, not SourceIP.
 const routes = orcaPeers.map(({ ip }, index) => {
   const sources = orcaPeers
     .filter((peer) => peer.ip !== ip)
     .map((peer) => peer.ip)
     .join(' ')
-  return `(ip.src in {${sources}} and ${destinations[index]})`
+  return `(ip.src_internal in {${sources}} and ${destinations[index]})`
 })
 
 // Install the fallback first so partial deployment fails closed.
