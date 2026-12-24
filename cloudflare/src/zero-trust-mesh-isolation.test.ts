@@ -155,7 +155,7 @@ test('restricts each Orca socket to TCP from the other three peers before genera
   })
   const routes = targets.map(
     (target, i) =>
-      `(ip.src[*] in {${pairs
+      `(ip.src in {${pairs
         .filter((_, j) => i !== j)
         .map((pair) => pair.split(':')[0])
         .join(' ')}} and ${target})`,

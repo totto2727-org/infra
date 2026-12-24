@@ -111,7 +111,7 @@ const routes = orcaPeers.map(({ ip }, index) => {
     .filter((peer) => peer.ip !== ip)
     .map((peer) => peer.ip)
     .join(' ')
-  return `(ip.src[*] in {${sources}} and ${destinations[index]})`
+  return `(ip.src in {${sources}} and ${destinations[index]})`
 })
 
 // Install the fallback first so partial deployment fails closed.
