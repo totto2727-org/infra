@@ -147,26 +147,66 @@ describe('WARP Mesh AI bot IPv4 subnet isolation', () => {
   })
 })
 
-test('restricts each Orca socket to TCP from the other three peers before general Mesh rules', () => {
-  const pairs = ['100.96.0.1:6768', '100.96.0.2:17672', '100.96.0.4:17674', '100.80.2.2:16768']
-  const targets = pairs.map((pair) => {
+test('allows only human-initiated Orca Mesh TCP routes and blocks all four destinations by default', () => {
+  const humanPairs = ['100.96.0.1:6768', '100.96.0.2:17672', '100.96.0.4:17674']
+  const oraclePair = '100.80.2.2:16768'
+  const allPairs = [...humanPairs, oraclePair]
+  const humanIps = humanPairs.map((pair) => pair.split(':')[0])
+  const targets = allPairs.map((pair) => {
     const [ip, port] = pair.split(':')
     return `(net.dst.ip in {${ip}} and net.dst.port == ${port})`
   })
-  const routes = targets.map(
-    (target, i) =>
-      `(ip.src_internal in {${pairs
-        .filter((_, j) => i !== j)
-        .map((pair) => pair.split(':')[0])
-        .join(' ')}} and ${target})`,
-  )
-  for (const [action, precedence, traffic] of [
-    ['allow', 190, `net.protocol == "tcp" and (${routes.join(' or ')})`],
-    ['block', 200, targets.join(' or ')],
-  ] as const) {
-    expect(resources.find((resource) => resource.name === `iac-prod-gateway-mesh-orca-${action}`)).toMatchObject({
-      type: gatewayPolicyType,
-      inputs: { action, precedence, traffic, enabled: true, filters: ['l4'] },
-    })
+  const expectedRoutes = [
+    ...humanPairs.map((pair) => {
+      const [ip, port] = pair.split(':')
+      const sources = humanIps.filter((sourceIp) => sourceIp !== ip).join(' ')
+      return `(ip.src_internal in {${sources}} and (net.dst.ip in {${ip}} and net.dst.port == ${port}))`
+    }),
+    `(ip.src_internal in {${humanIps.join(' ')}} and (net.dst.ip in {100.80.2.2} and net.dst.port == 16768))`,
+  ]
+  const expectedAllowTraffic = `net.protocol == "tcp" and (${expectedRoutes.join(' or ')})`
+  const expectedBlockTraffic = targets.join(' or ')
+
+  const allowPolicy = resources.find((resource) => resource.name === 'iac-prod-gateway-mesh-orca-allow')
+  const blockPolicy = resources.find((resource) => resource.name === 'iac-prod-gateway-mesh-orca-block')
+
+  expect(allowPolicy).toMatchObject({
+    type: gatewayPolicyType,
+    inputs: { action: 'allow', precedence: 190, traffic: expectedAllowTraffic, enabled: true, filters: ['l4'] },
+  })
+  expect(blockPolicy).toMatchObject({
+    type: gatewayPolicyType,
+    inputs: { action: 'block', precedence: 200, traffic: expectedBlockTraffic, enabled: true, filters: ['l4'] },
+  })
+
+  const allowTraffic: unknown = allowPolicy?.inputs.traffic
+  expect(typeof allowTraffic).toBe('string')
+  if (typeof allowTraffic !== 'string') return
+
+  const routePattern =
+    /\(ip\.src_internal in \{([^}]+)\} and \(net\.dst\.ip in \{([^}]+)\} and net\.dst\.port == (\d+)\)\)/g
+  const allowedEdges: string[] = []
+  for (const match of allowTraffic.matchAll(routePattern)) {
+    const [, rawSources, dstIp, dstPort] = match
+    if (rawSources === undefined || dstIp === undefined || dstPort === undefined) continue
+    for (const srcIp of rawSources.split(' ')) {
+      allowedEdges.push(`${srcIp}->${dstIp}:${dstPort}`)
+    }
+  }
+
+  expect(allowedEdges).toEqual([
+    '100.96.0.2->100.96.0.1:6768',
+    '100.96.0.4->100.96.0.1:6768',
+    '100.96.0.1->100.96.0.2:17672',
+    '100.96.0.4->100.96.0.2:17672',
+    '100.96.0.1->100.96.0.4:17674',
+    '100.96.0.2->100.96.0.4:17674',
+    '100.96.0.1->100.80.2.2:16768',
+    '100.96.0.2->100.80.2.2:16768',
+    '100.96.0.4->100.80.2.2:16768',
+  ])
+  expect(allowedEdges.filter((edge) => edge.startsWith('100.80.2.2->'))).toEqual([])
+  for (const destination of humanPairs) {
+    expect(allowedEdges).not.toContain(`100.80.2.2->${destination}`)
   }
 })

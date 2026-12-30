@@ -98,22 +98,29 @@ export const gatewayMeshBotBlockNonBotPolicy = new cloudflare.ZeroTrustGatewayPo
 )
 
 // Recheck WARP registrations before deployment and whenever a peer re-enrolls.
-const orcaPeers = [
+const humanOrcaPeers = [
   { ip: '100.96.0.1', port: 6768 },
   { ip: '100.96.0.2', port: 17672 },
   { ip: '100.96.0.4', port: 17674 },
-  { ip: '100.80.2.2', port: 16768 },
 ]
 
-const destinations = orcaPeers.map(({ ip, port }) => `(net.dst.ip in {${ip}} and net.dst.port == ${port})`)
+const oracleOrcaPeer = { ip: '100.80.2.2', port: 16768 }
+
+const orcaDestination = ({ ip, port }: { ip: string; port: number }) =>
+  `(net.dst.ip in {${ip}} and net.dst.port == ${port})`
+
+const destinations = [...humanOrcaPeers, oracleOrcaPeer].map(orcaDestination)
+const humanOrcaSourceIps = humanOrcaPeers.map((peer) => peer.ip)
 // Gateway logs record WARP CGNAT addresses in SourceInternalIP, not SourceIP.
-const routes = orcaPeers.map(({ ip }, index) => {
-  const sources = orcaPeers
-    .filter((peer) => peer.ip !== ip)
-    .map((peer) => peer.ip)
-    .join(' ')
-  return `(ip.src_internal in {${sources}} and ${destinations[index]})`
-})
+// Human peers allow TCP only from the other two human peers; Oracle allows TCP from all three human peers
+// and cannot initiate outbound Orca Mesh connections.
+const routes = [
+  ...humanOrcaPeers.map((peer) => {
+    const sources = humanOrcaSourceIps.filter((sourceIp) => sourceIp !== peer.ip).join(' ')
+    return `(ip.src_internal in {${sources}} and ${orcaDestination(peer)})`
+  }),
+  `(ip.src_internal in {${humanOrcaSourceIps.join(' ')}} and ${orcaDestination(oracleOrcaPeer)})`,
+]
 
 // Install the fallback first so partial deployment fails closed.
 export const orcaBlock = new cloudflare.ZeroTrustGatewayPolicy(
