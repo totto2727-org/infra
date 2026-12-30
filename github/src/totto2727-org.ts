@@ -102,19 +102,6 @@ export const mdts = createRepository('mdts', { description: 'Application reposit
 export const nixCache = createRepository('nix-cache', {
   description: 'Authenticated Nix binary cache on Cloudflare Workers and R2',
 })
-export const openConnector = createRepository(
-  'open-connector',
-  {
-    description:
-      'Open-source auth gateway connecting 1500+ SaaS providers to AI agents through SDK, CLI, MCP, HTTP, and OpenAPI.',
-    fork: 'true',
-    hasIssues: false,
-    homepageUrl: 'https://oomol.com',
-    sourceOwner: 'oomol-lab',
-    sourceRepo: 'open-connector',
-  },
-  ['Lint, Typecheck & Test'],
-)
 export const projektor = createRepository('projektor', {
   description: 'Self hosted Wiki + Jira-style AI native issue tracker on Cloudflare Workers',
   fork: 'true',
