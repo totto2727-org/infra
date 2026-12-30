@@ -3,6 +3,7 @@ import * as cloudflare from '@pulumi/cloudflare'
 import * as group from './access-group.ts'
 import {
   fatedbOpenConnectorServiceToken,
+  nixCacheCiServiceToken,
   warpAiBotServiceToken,
   warpBotMeshServiceToken,
 } from './access-service-token.ts'
@@ -49,6 +50,17 @@ export const allowWarpBotMeshServiceToken = new cloudflare.ZeroTrustAccessPolicy
     decision: 'non_identity',
     includes: [{ serviceToken: { tokenId: warpBotMeshServiceToken.id } }],
     name: config.resourceName('allow-warp-bot-mesh-service-token'),
+  },
+  { protect: true },
+)
+
+export const allowNixCacheCiServiceToken = new cloudflare.ZeroTrustAccessPolicy(
+  config.resourceName('allow-nix-cache-ci-service-token'),
+  {
+    accountId: config.accountID,
+    decision: 'non_identity',
+    includes: [{ serviceToken: { tokenId: nixCacheCiServiceToken.id } }],
+    name: config.resourceName('allow-nix-cache-ci-service-token'),
   },
   { protect: true },
 )
