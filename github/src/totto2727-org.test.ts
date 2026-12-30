@@ -119,8 +119,9 @@ test('declares the new public tsukuyomi-lang repository with autoInit and standa
     inputs: {
       autoInit: true,
       description:
-        'Tsukuyomi (.tky): self-hosted Effect-typed ML language with Perceus RC, M:N fibers, Wasm/Native backends, and multi-target UI',
+        'Tsukuyomi (.tky): self-hosted Effect-typed ML language with LLVM direct backend (Wasm/Native), Perceus RC, stackless M:N fibers, refinement types, formal verification, and zero-VDOM multi-target UI',
       hasIssues: true,
+      homepageUrl: 'https://tsukuyomi.totto2727.dev',
       isTemplate: false,
       name: 'tsukuyomi-lang',
       securityAndAnalysis: {
@@ -142,7 +143,7 @@ test('declares the new public tsukuyomi-benchmarks repository without autoInit a
     inputs: {
       autoInit: false,
       description:
-        'Multi-language compiler and generated-artifact benchmarks and Effect TS / MoonBit compatibility matrix for Tsukuyomi',
+        'Pure-Tsukuyomi (tky-bench) Native/Wasm compiler, runtime, and UI benchmarks comparing Tsukuyomi against 5 languages (Blood, Rust, Go, MoonBit, JS) and NSH',
       hasIssues: true,
       isTemplate: false,
       name: 'tsukuyomi-benchmarks',

@@ -58,6 +58,7 @@ Email Routing owns MX, DKIM and SPF records; only the independent DMARC record i
 | `openshell.totto2727.dev` and unused Tunnels                                   | Deletion candidate                |
 
 "Unsupported by Pulumi provider" means settings that cannot be represented by the installed Cloudflare provider `6.24.0`.
+Application-owned Workers custom domains (such as `tsukuyomi.totto2727.dev`) are managed outside Pulumi by each repository via `cf deploy --prebuilt` (Build Output Spec v1).
 Unknown ruleset contents are not replaced with inferred empty rules.
 URL normalization owns its backing rules, and automatic SSL management owns the current SSL mode.
 Deletion candidates are excluded from adoption, not deleted by this program.

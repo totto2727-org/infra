@@ -307,12 +307,13 @@ export const unkernelNixos = createRepository(
 export const tsukuyomiLang = createRepository('tsukuyomi-lang', {
   autoInit: true,
   description:
-    'Tsukuyomi (.tky): self-hosted Effect-typed ML language with Perceus RC, M:N fibers, Wasm/Native backends, and multi-target UI',
+    'Tsukuyomi (.tky): self-hosted Effect-typed ML language with LLVM direct backend (Wasm/Native), Perceus RC, stackless M:N fibers, refinement types, formal verification, and zero-VDOM multi-target UI',
+  homepageUrl: 'https://tsukuyomi.totto2727.dev',
 })
 export const tsukuyomiBenchmarks = createRepository('tsukuyomi-benchmarks', {
   autoInit: false,
   description:
-    'Multi-language compiler and generated-artifact benchmarks and Effect TS / MoonBit compatibility matrix for Tsukuyomi',
+    'Pure-Tsukuyomi (tky-bench) Native/Wasm compiler, runtime, and UI benchmarks comparing Tsukuyomi against 5 languages (Blood, Rust, Go, MoonBit, JS) and NSH',
 })
 export const tsukuyomiWasm = createRepository('tsukuyomi-wasm', {
   autoInit: false,
