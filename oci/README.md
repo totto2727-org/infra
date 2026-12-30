@@ -51,8 +51,6 @@ Before the common tags are applied, expect eight in-place updates covering the e
 Each change adds five free-form tags.
 Once the tags are applied, add `--expect-no-changes` to check for drift.
 
-Use Tailscale to access the host.
-
 ## Checks
 
 ```bash
