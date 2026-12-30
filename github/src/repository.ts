@@ -8,12 +8,15 @@ export const createRepositoryFactory = (owner: string, provider: github.Provider
     name: string,
     settings: github.RepositoryArgs = {},
     requiredChecks: readonly string[] = defaultRequiredChecks,
-    adoption: Pick<pulumi.CustomResourceOptions, 'import'> = {},
+    adoption: Pick<pulumi.CustomResourceOptions, 'import'> & { readonly previousName?: string } = {},
   ) => {
+    const { previousName, ...resourceOptions } = adoption
+    const aliasFor = (prefix: string) =>
+      previousName === undefined ? {} : { aliases: [{ name: `${prefix}-${owner}-${previousName}` }] }
     const repository = new github.Repository(
       `repository-${owner}-${name}`,
       { ...repositorySettings, ...settings, name },
-      { ...adoption, protect: true, provider, retainOnDelete: true },
+      { ...resourceOptions, ...aliasFor('repository'), protect: true, provider, retainOnDelete: true },
     )
     const ruleset = new github.RepositoryRuleset(
       `default-branch-${owner}-${name}`,
@@ -30,12 +33,12 @@ export const createRepositoryFactory = (owner: string, provider: github.Provider
         rules: defaultBranchRules(requiredChecks),
         target: 'branch',
       },
-      { protect: true, provider, retainOnDelete: true },
+      { ...aliasFor('default-branch'), protect: true, provider, retainOnDelete: true },
     )
     const vulnerabilityAlerts = new github.RepositoryVulnerabilityAlerts(
       `vulnerability-alerts-${owner}-${name}`,
       { enabled: true, repository: repository.name },
-      { protect: true, provider, retainOnDelete: true },
+      { ...aliasFor('vulnerability-alerts'), protect: true, provider, retainOnDelete: true },
     )
     return { repository, ruleset, vulnerabilityAlerts }
   }

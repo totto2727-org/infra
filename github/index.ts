@@ -131,9 +131,9 @@ export const totto2727OrgEffectUiPluginsRepositoryName = org.effectUiPlugins.rep
 export const totto2727OrgEffectUiPluginsRulesetId = org.effectUiPlugins.ruleset.id
 export const totto2727OrgEffectUiPluginsVulnerabilityAlertId = org.effectUiPlugins.vulnerabilityAlerts.id
 
-export const totto2727OrgE2eRepositoryName = org.e2e.repository.name
-export const totto2727OrgE2eRulesetId = org.e2e.ruleset.id
-export const totto2727OrgE2eVulnerabilityAlertId = org.e2e.vulnerabilityAlerts.id
+export const totto2727OrgCaseyardRepositoryName = org.caseyard.repository.name
+export const totto2727OrgCaseyardRulesetId = org.caseyard.ruleset.id
+export const totto2727OrgCaseyardVulnerabilityAlertId = org.caseyard.vulnerabilityAlerts.id
 
 export const totto2727OrgGeoRepositoryName = org.geo.repository.name
 export const totto2727OrgGeoRulesetId = org.geo.ruleset.id

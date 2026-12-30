@@ -46,6 +46,7 @@ test.each([
   { repository: 'mdts', contexts: ['check', 'verify'] },
   { repository: 'nix-cache', contexts: ['check', 'verify'] },
   { repository: 'decision-kit', contexts: ['check', 'verify'] },
+  { repository: 'caseyard', contexts: ['check', 'verify'] },
   { repository: 'effect-http', contexts: ['check', 'verify'] },
   { repository: 'effect-identify', contexts: ['check', 'verify'] },
   { repository: 'effect-ui-plugins', contexts: ['check', 'verify'] },
@@ -262,6 +263,37 @@ test('tracks the renamed Model repository with its original template and protect
   })
   const alerts = resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-model')
   expect(alerts?.inputs).toMatchObject({ repository: 'model', enabled: true })
+})
+
+test('tracks the renamed Caseyard repository with its protections', () => {
+  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-caseyard')
+  expect(repository).toMatchObject({
+    id: '',
+    inputs: {
+      name: 'caseyard',
+      description: 'Reusable Go CLI end-to-end test helpers',
+      hasIssues: true,
+      visibility: 'public',
+    },
+  })
+  const ruleset = resources.find(({ name }) => name === 'default-branch-totto2727-org-caseyard')
+  expect(ruleset?.inputs).toMatchObject({
+    repository: 'caseyard',
+    enforcement: 'active',
+    rules: {
+      deletion: true,
+      nonFastForward: true,
+      requiredStatusChecks: {
+        requiredChecks: [
+          { context: 'check', integrationId: 15_368 },
+          { context: 'verify', integrationId: 15_368 },
+        ],
+      },
+    },
+  })
+  const alerts = resources.find(({ name }) => name === 'vulnerability-alerts-totto2727-org-caseyard')
+  expect(alerts?.inputs).toMatchObject({ repository: 'caseyard', enabled: true })
+  expect(resources.map(({ name }) => name)).not.toContain('repository-totto2727-org-e2e')
 })
 
 test('adopts the public effect-ui-plugins repository with its template and the shared security policy', () => {

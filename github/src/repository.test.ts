@@ -92,3 +92,59 @@ test('isolates providers, credentials, and same-named repositories across owners
     rules: { requiredStatusChecks: { requiredChecks: [{ context: 'check', integrationId: 15_368 }] } },
   })
 })
+
+test('supports renaming repositories with previousName without changing provider bindings', async () => {
+  const resources: pulumi.runtime.MockResourceArgs[] = []
+  await pulumi.runtime.setMocks(
+    {
+      call: (args) => {
+        throw new Error(`Unexpected provider invocation: ${args.token}`)
+      },
+      newResource: (args) => {
+        resources.push(args)
+        // oxlint-disable-next-line typescript/no-unsafe-assignment -- Pulumi mock inputs must be echoed as resource state.
+        return { id: `id-${args.name}`, state: args.inputs }
+      },
+    },
+    'github',
+    'production',
+  )
+
+  const owner = 'totto2727-org'
+  const factory = createRepositoryFactory(
+    owner,
+    new github.Provider(owner, {
+      owner,
+      token: pulumi.secret('test-org-token'),
+    }),
+  )
+  const renamed = factory('new-name', { description: 'Renamed repo' }, ['check'], { previousName: 'old-name' })
+  const { promise, resolve } = Promise.withResolvers<boolean>()
+  pulumi.all([renamed.repository.id, renamed.ruleset.id, renamed.vulnerabilityAlerts.id]).apply(() => {
+    resolve(true)
+  })
+  await promise
+
+  for (const name of [
+    `repository-${owner}-new-name`,
+    `default-branch-${owner}-new-name`,
+    `vulnerability-alerts-${owner}-new-name`,
+  ]) {
+    expect(resources.find((resource) => resource.name === name)?.provider).toContain(
+      `pulumi:providers:github::${owner}::id-${owner}`,
+    )
+  }
+  expect(resources.find((resource) => resource.name === `repository-${owner}-new-name`)?.inputs).toMatchObject({
+    name: 'new-name',
+    description: 'Renamed repo',
+  })
+  expect(resources.find((resource) => resource.name === `default-branch-${owner}-new-name`)?.inputs).toMatchObject({
+    repository: 'new-name',
+  })
+  expect(
+    resources.find((resource) => resource.name === `vulnerability-alerts-${owner}-new-name`)?.inputs,
+  ).toMatchObject({
+    enabled: true,
+    repository: 'new-name',
+  })
+})
