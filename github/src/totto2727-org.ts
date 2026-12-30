@@ -238,9 +238,14 @@ export const effectUiPlugins = createRepository(
   defaultRequiredChecks,
   { import: 'effect-ui-plugins' },
 )
-export const e2e = createRepository('e2e', {
-  description: 'Reusable Go CLI end-to-end test helpers',
-})
+export const caseyard = createRepository(
+  'caseyard',
+  {
+    description: 'Reusable Go CLI end-to-end test helpers',
+  },
+  defaultRequiredChecks,
+  { previousName: 'e2e' },
+)
 export const geo = createRepository(
   'geo',
   {
