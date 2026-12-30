@@ -75,10 +75,6 @@ export const totto2727OrgNixCacheRepositoryName = org.nixCache.repository.name
 export const totto2727OrgNixCacheRulesetId = org.nixCache.ruleset.id
 export const totto2727OrgNixCacheVulnerabilityAlertId = org.nixCache.vulnerabilityAlerts.id
 
-export const totto2727OrgOpenConnectorRepositoryName = org.openConnector.repository.name
-export const totto2727OrgOpenConnectorRulesetId = org.openConnector.ruleset.id
-export const totto2727OrgOpenConnectorVulnerabilityAlertId = org.openConnector.vulnerabilityAlerts.id
-
 export const totto2727OrgProjektorRepositoryName = org.projektor.repository.name
 export const totto2727OrgProjektorRulesetId = org.projektor.ruleset.id
 export const totto2727OrgProjektorVulnerabilityAlertId = org.projektor.vulnerabilityAlerts.id

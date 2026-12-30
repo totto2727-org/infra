@@ -1,7 +1,6 @@
 import * as cloudflare from '@pulumi/cloudflare'
 
 import {
-  allowFatedbOpenConnectorServiceToken,
   allowNixCacheCiServiceToken,
   allowPasskeys,
   allowWarpAiBotServiceToken,
@@ -74,27 +73,6 @@ export const cloudflareOs = new cloudflare.ZeroTrustAccessApplication(
   { protect: true },
 )
 
-export const openConnector = new cloudflare.ZeroTrustAccessApplication(
-  config.resourceName('open-connector'),
-  {
-    accountId: config.accountID,
-    allowedIdps: [passkeys.id],
-    appLauncherVisible: true,
-    autoRedirectToIdentity: false,
-    destinations: [
-      { type: 'public', uri: 'open-connector.totto2727.dev' },
-      { type: 'public', uri: 'open-connector-api.totto2727.dev/oauth/mcp/authorize' },
-    ],
-    domain: 'open-connector.totto2727.dev',
-    name: config.resourceName('open-connector'),
-    policies: [{ id: allowPasskeys.id, precedence: 1 }],
-    sessionDuration: '24h',
-    tags: [environmentTag.name, managedByTag.name, pulumiProjectTag.name, pulumiStackTag.name, repositoryTag.name],
-    type: 'self_hosted',
-  },
-  { protect: true },
-)
-
 export const fatedb = new cloudflare.ZeroTrustAccessApplication(
   config.resourceName('fatedb'),
   {
@@ -105,10 +83,7 @@ export const fatedb = new cloudflare.ZeroTrustAccessApplication(
     destinations: [{ type: 'public', uri: 'fatedb.totto2727.dev' }],
     domain: 'fatedb.totto2727.dev',
     name: config.resourceName('fatedb'),
-    policies: [
-      { id: allowPasskeys.id, precedence: 1 },
-      { id: allowFatedbOpenConnectorServiceToken.id, precedence: 2 },
-    ],
+    policies: [{ id: allowPasskeys.id, precedence: 1 }],
     sessionDuration: '24h',
     tags: [environmentTag.name, managedByTag.name, pulumiProjectTag.name, pulumiStackTag.name, repositoryTag.name],
     type: 'self_hosted',
@@ -162,5 +137,3 @@ export const fatedbAccessAudience = fatedb.aud
 export const fatedbAccessDomain = fatedb.domain
 export const nixCacheCiAccessAudience = nixCacheCi.aud
 export const nixCacheCiAccessDomain = nixCacheCi.domain
-export const openConnectorAccessAudience = openConnector.aud
-export const openConnectorAccessDomain = openConnector.domain

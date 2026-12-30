@@ -55,7 +55,6 @@ test.each([
   { repository: 'llm', contexts: ['test', 'verify'] },
   { repository: 'geo', contexts: ['test', 'verify'] },
   { repository: 'x', contexts: ['verify'] },
-  { repository: 'open-connector', contexts: ['Lint, Typecheck & Test'] },
   { repository: 'unkernel-nixos', contexts: ['check-and-build'] },
   { repository: 'tsukuyomi-lang', contexts: ['check', 'verify'] },
   { repository: 'tsukuyomi-benchmarks', contexts: ['check', 'verify'] },
