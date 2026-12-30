@@ -59,7 +59,7 @@ const observedSingletons = [
     'botManagement:BotManagement',
     {
       enableJs: true,
-      fightMode: true,
+      fightMode: false,
       aiBotsProtection: 'disabled',
       contentBotsProtection: 'disabled',
       crawlerProtection: 'enabled',
