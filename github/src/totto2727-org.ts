@@ -123,18 +123,6 @@ export const projektor = createRepository('projektor', {
   sourceOwner: 'TAJD',
   sourceRepo: 'projektor',
 })
-export const reylo = createRepository(
-  'reylo',
-  {
-    description: 'Import .sql files into TypeScript with full type inference and zero codegen.',
-    fork: 'true',
-    hasIssues: false,
-    homepageUrl: 'https://reylo.dev',
-    sourceOwner: 'reylosql',
-    sourceRepo: 'reylo',
-  },
-  ['SQLite and HCL on ubuntu-latest', 'SQLite and HCL on windows-latest', 'verify'],
-)
 export const syntreeMbt = createRepository(
   'syntree.mbt',
   {

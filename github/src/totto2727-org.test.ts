@@ -53,10 +53,6 @@ test.each([
   { repository: 'tui.mbt', contexts: ['check', 'verify'] },
   { repository: 'llm', contexts: ['test', 'verify'] },
   { repository: 'geo', contexts: ['test', 'verify'] },
-  {
-    repository: 'reylo',
-    contexts: ['SQLite and HCL on ubuntu-latest', 'SQLite and HCL on windows-latest', 'verify'],
-  },
   { repository: 'x', contexts: ['verify'] },
   { repository: 'open-connector', contexts: ['Lint, Typecheck & Test'] },
   { repository: 'unkernel-nixos', contexts: ['check-and-build'] },
@@ -205,18 +201,6 @@ test.each([
     },
   })
   expect(repository?.inputs).not.toHaveProperty('template')
-})
-
-test('tracks the reylo fork under the reylosql upstream owner', () => {
-  const repository = resources.find(({ name }) => name === 'repository-totto2727-org-reylo')
-  expect(repository?.inputs).toMatchObject({
-    name: 'reylo',
-    fork: 'true',
-    hasIssues: false,
-    sourceOwner: 'reylosql',
-    sourceRepo: 'reylo',
-    visibility: 'public',
-  })
 })
 
 test('adopts the public moon-nix fork without requiring a nonexistent CI check', () => {
