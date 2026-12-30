@@ -60,6 +60,8 @@ Headless Linux bot WARP registrations are split into two Service Token roles, di
 
 Cloudflare assigns all Service Token enrollments the shared `non_identity@totto2727.cloudflareaccess.com` email (neither `ZeroTrustDeviceIpProfile.match` nor `ZeroTrustGatewayPolicy.identity` supports `identity.service_token_uuid`), so the `100.80.2.0/24` Device IP profile and Gateway L4/HTTP policies match that shared email while the two Device Custom Profiles enforce role separation. Existing bot registrations retain their previous virtual IP until re-registered.
 
+Active Cloudflare Access Service Tokens (`warp-ai-bot`, `warp-bot-mesh`, and `nix-cache-ci`) use `duration: 'forever'` (non-expiring) so headless WARP enrollments and CI credentials do not expire annually.
+
 1. After `just cloudflare-up`, read the Service Token credentials for the target role from Pulumi stack outputs (do not commit them):
 
    ```bash
