@@ -20,7 +20,7 @@ export const warpAiBotServiceToken = new cloudflare.ZeroTrustAccessServiceToken(
   config.resourceName('warp-ai-bot-service-token'),
   {
     accountId: config.accountID,
-    duration: '8760h',
+    duration: 'forever',
     name: config.resourceName('warp-ai-bot'),
   },
   { protect: true },
@@ -33,7 +33,7 @@ export const warpBotMeshServiceToken = new cloudflare.ZeroTrustAccessServiceToke
   config.resourceName('warp-bot-mesh-service-token'),
   {
     accountId: config.accountID,
-    duration: '8760h',
+    duration: 'forever',
     name: config.resourceName('warp-bot-mesh'),
   },
   { protect: true },
@@ -46,7 +46,7 @@ export const nixCacheCiServiceToken = new cloudflare.ZeroTrustAccessServiceToken
   config.resourceName('nix-cache-ci-service-token'),
   {
     accountId: config.accountID,
-    duration: '8760h',
+    duration: 'forever',
     name: config.resourceName('nix-cache-ci'),
   },
   { protect: true },

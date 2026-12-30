@@ -193,7 +193,7 @@ describe('Deployment Access applications', () => {
     expect(serviceToken?.type).toBe(serviceTokenType)
     expect(serviceToken?.inputs).toEqual({
       accountId: 'test-account',
-      duration: '8760h',
+      duration: 'forever',
       name: 'iac-prod-nix-cache-ci',
     })
     expect(resourceOptions.get('iac-prod-nix-cache-ci-service-token')?.protect).toBe(true)
@@ -240,7 +240,7 @@ describe('Deployment Access applications', () => {
     expect(aiBotToken?.type).toBe(serviceTokenType)
     expect(aiBotToken?.inputs).toEqual({
       accountId: 'test-account',
-      duration: '8760h',
+      duration: 'forever',
       name: 'iac-prod-warp-ai-bot',
     })
     expect(resourceOptions.get('iac-prod-warp-ai-bot-service-token')?.protect).toBe(true)
@@ -249,7 +249,7 @@ describe('Deployment Access applications', () => {
     expect(botMeshToken?.type).toBe(serviceTokenType)
     expect(botMeshToken?.inputs).toEqual({
       accountId: 'test-account',
-      duration: '8760h',
+      duration: 'forever',
       name: 'iac-prod-warp-bot-mesh',
     })
     expect(resourceOptions.get('iac-prod-warp-bot-mesh-service-token')?.protect).toBe(true)
