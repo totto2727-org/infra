@@ -196,8 +196,9 @@ export const zoneBotManagement = new cloudflare.BotManagement(
     zoneId,
     enableJs: true,
     // TODO: Re-enable Bot Fight Mode once per-hostname exemption (e.g. Super Bot Fight Mode on Pro or a separate zone)
-    // becomes available. Temporarily disabled because Free-plan Bot Fight Mode blocks GitHub Actions CI uploads to
-    // nix-cache-ci.totto2727.dev (HTTP 403 / cf-mitigated: challenge) and Free plan does not allow per-hostname WAF Skip rules.
+    // becomes available. Temporarily disabled because Free-plan Bot Fight Mode blocks GitHub Actions CI traffic to
+    // nix-cache-ci.totto2727.dev and nix-cache-ci-read.totto2727.dev (HTTP 403 / cf-mitigated: challenge) and Free plan
+    // does not allow per-hostname WAF Skip rules.
     fightMode: false,
     aiBotsProtection: 'disabled',
     contentBotsProtection: 'disabled',

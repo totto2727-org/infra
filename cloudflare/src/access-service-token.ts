@@ -41,3 +41,16 @@ export const nixCacheCiServiceToken = new cloudflare.ZeroTrustAccessServiceToken
 
 export const nixCacheCiServiceTokenClientId = nixCacheCiServiceToken.clientId
 export const nixCacheCiServiceTokenClientSecret = pulumi.secret(nixCacheCiServiceToken.clientSecret)
+
+export const nixCacheCiReadServiceToken = new cloudflare.ZeroTrustAccessServiceToken(
+  config.resourceName('nix-cache-ci-read-service-token'),
+  {
+    accountId: config.accountID,
+    duration: 'forever',
+    name: config.resourceName('nix-cache-ci-read'),
+  },
+  { protect: true },
+)
+
+export const nixCacheCiReadServiceTokenClientId = nixCacheCiReadServiceToken.clientId
+export const nixCacheCiReadServiceTokenClientSecret = pulumi.secret(nixCacheCiReadServiceToken.clientSecret)

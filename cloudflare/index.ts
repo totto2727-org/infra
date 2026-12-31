@@ -22,10 +22,14 @@ export {
   fatedbAccessDomain,
   nixCacheCiAccessAudience,
   nixCacheCiAccessDomain,
+  nixCacheCiReadAccessAudience,
+  nixCacheCiReadAccessDomain,
   projektorAccessAudience,
   projektorAccessDomain,
 } from './src/access-application.ts'
 export {
+  nixCacheCiReadServiceTokenClientId,
+  nixCacheCiReadServiceTokenClientSecret,
   nixCacheCiServiceTokenClientId,
   nixCacheCiServiceTokenClientSecret,
   warpAiBotServiceTokenClientId,
