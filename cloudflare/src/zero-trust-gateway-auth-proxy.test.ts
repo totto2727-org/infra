@@ -8,6 +8,7 @@ const mockContext7WorkerId = '33333333333333333333333333333333'
 const mockMonidWorkerId = '44444444444444444444444444444444'
 const mockProjektorWorkerId = '55555555555555555555555555555555'
 const mockNixCacheWorkerId = '66666666666666666666666666666666'
+const mockGitSignWorkerId = '77777777777777777777777777777777'
 const resources: pulumi.runtime.MockResourceArgs[] = []
 const options = new Map<string, pulumi.CustomResourceOptions>()
 const lookupCalls: pulumi.runtime.MockCallArgs[] = []
@@ -16,6 +17,7 @@ let resolvedWorkerIds: {
   context7: string | undefined
   fatedb: string | undefined
   github: string | undefined
+  gitSign: string | undefined
   monid: string | undefined
   nixCache: string | undefined
   projektor: string | undefined
@@ -24,6 +26,7 @@ let resolvedWorkerIds: {
   context7: undefined,
   fatedb: undefined,
   github: undefined,
+  gitSign: undefined,
   monid: undefined,
   nixCache: undefined,
   projektor: undefined,
@@ -50,6 +53,7 @@ beforeAll(async () => {
               { id: mockMonidWorkerId, name: 'auth-proxy-monid' },
               { id: mockProjektorWorkerId, name: 'auth-proxy-projektor' },
               { id: mockNixCacheWorkerId, name: 'auth-proxy-nix-cache' },
+              { id: mockGitSignWorkerId, name: 'auth-proxy-git-sign' },
             ],
           }
         }
@@ -115,6 +119,12 @@ beforeAll(async () => {
         }),
       ),
       new Promise<void>((resolve) =>
+        module.authProxyGitSignWorkerId.apply((value) => {
+          resolvedWorkerIds.gitSign = value
+          resolve()
+        }),
+      ),
+      new Promise<void>((resolve) =>
         module.gatewayAuthProxyNonServiceTokenDoNotInspectPolicy.urn.apply(() => resolve()),
       ),
       new Promise<void>((resolve) => module.gatewayAuthProxyDoNotInspectPolicy.urn.apply(() => resolve())),
@@ -125,6 +135,7 @@ beforeAll(async () => {
       new Promise<void>((resolve) => module.gatewayAuthProxyMonidForwardPolicy.urn.apply(() => resolve())),
       new Promise<void>((resolve) => module.gatewayAuthProxyProjektorForwardPolicy.urn.apply(() => resolve())),
       new Promise<void>((resolve) => module.gatewayAuthProxyNixCacheForwardPolicy.urn.apply(() => resolve())),
+      new Promise<void>((resolve) => module.gatewayAuthProxyGitSignForwardPolicy.urn.apply(() => resolve())),
     ])
     return {}
   })
@@ -135,7 +146,7 @@ afterAll(() => {
   vi.unstubAllEnvs()
 })
 
-test('looks up all seven auth-proxy immutable Worker IDs via a single getWorkers call', () => {
+test('looks up all eight auth-proxy immutable Worker IDs via a single getWorkers call', () => {
   expect(lookupCalls).toEqual([
     expect.objectContaining({
       token: 'cloudflare:index/getWorkers:getWorkers',
@@ -150,6 +161,7 @@ test('looks up all seven auth-proxy immutable Worker IDs via a single getWorkers
     context7: mockContext7WorkerId,
     fatedb: mockFatedbWorkerId,
     github: mockGithubWorkerId,
+    gitSign: mockGitSignWorkerId,
     monid: mockMonidWorkerId,
     nixCache: mockNixCacheWorkerId,
     projektor: mockProjektorWorkerId,
@@ -187,10 +199,10 @@ test('declares a protected Do Not Inspect policy bypassing TLS decryption for al
   )
 })
 
-test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname negation covering all ten target hosts', () => {
+test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname negation covering all eleven target hosts', () => {
   const doNotInspectPolicy = resources.find(({ name }) => name === 'iac-prod-gateway-auth-proxy-do-not-inspect')
   const expectedDoNotInspectTraffic =
-    'not (http.conn.hostname in {"github.com" "api.github.com" "uploads.github.com" "browser-api.totto2727.dev" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "fatedb-api.totto2727.dev" "nix-cache-api.totto2727.dev"})'
+    'not (http.conn.hostname in {"github.com" "api.github.com" "uploads.github.com" "browser-api.totto2727.dev" "context7.com" "mcp.context7.com" "api.monid.ai" "projektor-api.totto2727.dev" "fatedb-api.totto2727.dev" "nix-cache-api.totto2727.dev" "git-sign-api.totto2727.dev"})'
 
   expect(doNotInspectPolicy).toEqual(
     expect.objectContaining({
@@ -214,7 +226,7 @@ test('declares a Do Not Inspect policy with pre-decryption http.conn.hostname ne
   expect(options.get('iac-prod-gateway-auth-proxy-do-not-inspect')).toEqual(expect.objectContaining({ protect: true }))
 })
 
-test('declares seven protected Forward HTTP policies routing each service to its dedicated Worker ID', () => {
+test('declares eight protected Forward HTTP policies routing each service to its dedicated Worker ID', () => {
   const expectedPolicies = [
     {
       name: 'iac-prod-gateway-auth-proxy-github-forward',
@@ -264,6 +276,13 @@ test('declares seven protected Forward HTTP policies routing each service to its
       precedence: 170,
       traffic: 'http.request.host == "nix-cache-api.totto2727.dev"',
       workerId: mockNixCacheWorkerId,
+    },
+    {
+      name: 'iac-prod-gateway-auth-proxy-git-sign-forward',
+      description: 'Forward Git Sign API traffic to the auth-proxy-git-sign Worker.',
+      precedence: 180,
+      traffic: 'http.request.host == "git-sign-api.totto2727.dev"',
+      workerId: mockGitSignWorkerId,
     },
   ]
 

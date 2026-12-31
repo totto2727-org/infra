@@ -48,6 +48,7 @@ const mocks: pulumi.runtime.Mocks = {
             { id: '44444444444444444444444444444444', name: 'auth-proxy-monid' },
             { id: '55555555555555555555555555555555', name: 'auth-proxy-projektor' },
             { id: '66666666666666666666666666666666', name: 'auth-proxy-nix-cache' },
+            { id: '77777777777777777777777777777777', name: 'auth-proxy-git-sign' },
           ],
         }
       default:

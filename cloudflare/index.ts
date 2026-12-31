@@ -39,6 +39,7 @@ export {
   authProxyContext7WorkerId,
   authProxyFatedbWorkerId,
   authProxyGithubWorkerId,
+  authProxyGitSignWorkerId,
   authProxyMonidWorkerId,
   authProxyNixCacheWorkerId,
   authProxyProjektorWorkerId,

@@ -67,5 +67,22 @@ export const nixCacheApiDns = new cloudflare.DnsRecord(
   { protect: true },
 )
 
+// Placeholder proxied discard-only record (RFC 6666 100::) so WARP clients resolve
+// git-sign-api.totto2727.dev and hit Gateway Forward -> auth-proxy-git-sign,
+// while direct public internet traffic has no origin or Worker route to Git signing.
+export const gitSignApiDns = new cloudflare.DnsRecord(
+  resourceName('dns-git-sign-api'),
+  {
+    zoneId: zoneID,
+    name: 'git-sign-api.totto2727.dev',
+    type: 'AAAA',
+    content: '100::',
+    ttl: 1,
+    proxied: true,
+    tags: [],
+  },
+  { protect: true },
+)
+
 // Email Routing controllers own mail MX/DKIM/SPF. Worker DNS is generated.
 // Pages CNAMEs stay application-owned. openshell is a separate deletion candidate.

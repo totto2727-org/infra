@@ -5,8 +5,8 @@ fsl 5
 // - Three source roles: Human (default-device-profile), GuestHost (warp-bot-mesh / bot-mesh-device-profile),
 //   and ProxyUnkernel (warp-ai-bot / ai-bot-device-profile in Local proxy mode on 127.0.0.1:40000).
 // - Device Custom Profiles matched by identity.service_token_uuid (precedence 90 -> 100 -> default).
-// - Split Tunnel Include/Exclude behavior and local routing proxy boundary (10 auth-proxy hosts :443 only).
-// - Gateway HTTP policies (precedence 5, 10, 110..170) and Gateway L4 policies (precedence 210, 220, 230),
+// - Split Tunnel Include/Exclude behavior and local routing proxy boundary (11 auth-proxy hosts :443 only).
+// - Gateway HTTP policies (precedence 5, 10, 110..180) and Gateway L4 policies (precedence 210, 220, 230),
 //   including Cloudflare's shared `non_identity@totto2727.cloudflareaccess.com` email across Service Tokens.
 spec CloudflareZeroTrustGateway {
   enum Role {
@@ -22,6 +22,7 @@ spec CloudflareZeroTrustGateway {
     AuthProxyMonid,
     AuthProxyProjektor,
     AuthProxyNixCache,
+    AuthProxyGitSign,
     HumanMeshV4,
     BotMeshV4,
     MeshV6,
@@ -48,7 +49,8 @@ spec CloudflareZeroTrustGateway {
     Context7Worker,
     MonidWorker,
     ProjektorWorker,
-    NixCacheWorker
+    NixCacheWorker,
+    GitSignWorker
   }
 
   enum Outcome {
@@ -102,12 +104,12 @@ spec CloudflareZeroTrustGateway {
     let sniIsAuthProxy =
       sni == AuthProxyGithub or sni == AuthProxyFatedb or sni == AuthProxyBrowser or
       sni == AuthProxyContext7 or sni == AuthProxyMonid or sni == AuthProxyProjektor or
-      sni == AuthProxyNixCache
+      sni == AuthProxyNixCache or sni == AuthProxyGitSign
 
     let destIsAuthProxy =
       d == AuthProxyGithub or d == AuthProxyFatedb or d == AuthProxyBrowser or
       d == AuthProxyContext7 or d == AuthProxyMonid or d == AuthProxyProjektor or
-      d == AuthProxyNixCache
+      d == AuthProxyNixCache or d == AuthProxyGitSign
 
     let destIsMeshOrPrivate =
       d == HumanMeshV4 or d == BotMeshV4 or d == MeshV6 or d == PrivateLinkLocal
@@ -117,7 +119,7 @@ spec CloudflareZeroTrustGateway {
     // - BotMeshProfile (GuestHost): Include 100.80.2.0/24 only
     // - AiBotProxyProfile (ProxyUnkernel, mode: proxy:40000):
     //   - Direct: never enters WARP (no TUN interface)
-    //   - LocalRouterProxy: only 10 auth-proxy hosts on :443 forwarded to 127.0.0.1:40000
+    //   - LocalRouterProxy: only 11 auth-proxy hosts on :443 forwarded to 127.0.0.1:40000
     //   - DirectWarpProxyPort: direct connection to 127.0.0.1:40000 enters WARP proxy for any destination
     let warpIn =
       if prof == DefaultProfile then (d == HumanMeshV4 or d == BotMeshV4)
@@ -126,14 +128,14 @@ spec CloudflareZeroTrustGateway {
       else if via == DirectWarpProxyPort then true
       else false
 
-    // Gateway HTTP policy evaluation (precedence 5 -> 10 -> 110..170):
+    // Gateway HTTP policy evaluation (precedence 5 -> 10 -> 110..180):
     // Only applies when traffic enters WARP and targets an HTTP/HTTPS internet destination.
     // Precedence 5: not isServiceTokenEmail -> Do Not Inspect (action: off)
-    // Precedence 10: not (http.conn.hostname in {10 auth-proxy hosts}) -> Do Not Inspect (action: off)
+    // Precedence 10: not (http.conn.hostname in {11 auth-proxy hosts}) -> Do Not Inspect (action: off)
     let inspectedHttp = warpIn and (not destIsMeshOrPrivate) and (p == Https443 or p == Http80) and svcEmail and sniIsAuthProxy
     let decrypted = inspectedHttp and p == Https443
 
-    // Precedences 110..170: Forward by http.request.host (dest) when svcEmail and inspectedHttp.
+    // Precedences 110..180: Forward by http.request.host (dest) when svcEmail and inspectedHttp.
     let fwdWorker =
       if not inspectedHttp then NoWorker
       else if d == AuthProxyGithub then GithubWorker
@@ -143,6 +145,7 @@ spec CloudflareZeroTrustGateway {
       else if d == AuthProxyMonid then MonidWorker
       else if d == AuthProxyProjektor then ProjektorWorker
       else if d == AuthProxyNixCache then NixCacheWorker
+      else if d == AuthProxyGitSign then GitSignWorker
       else NoWorker
 
     // Gateway L4 policy evaluation (precedence 210 -> 220 -> 230):
@@ -202,7 +205,7 @@ spec CloudflareZeroTrustGateway {
     role != ProxyUnkernel or path != LocalRouterProxy or dest != BotMeshV4 or outcome != GatewayL4Allowed
   }
 
-  @requirement("INV-ZT-006", "Only the ten auth-proxy target hosts are ever forwarded, and strictly to their matching single-service Worker")
+  @requirement("INV-ZT-006", "Only the eleven auth-proxy target hosts are ever forwarded, and strictly to their matching single-service Worker")
   invariant onlyMatchingAuthProxyHostsForwarded {
     (worker != GithubWorker or dest == AuthProxyGithub) and
     (worker != FatedbWorker or dest == AuthProxyFatedb) and
@@ -211,6 +214,7 @@ spec CloudflareZeroTrustGateway {
     (worker != MonidWorker or dest == AuthProxyMonid) and
     (worker != ProjektorWorker or dest == AuthProxyProjektor) and
     (worker != NixCacheWorker or dest == AuthProxyNixCache) and
+    (worker != GitSignWorker or dest == AuthProxyGitSign) and
     (dest != PublicHttps or worker == NoWorker)
   }
 
@@ -237,6 +241,11 @@ spec CloudflareZeroTrustGateway {
   @requirement("REQ-ZT-005", "ProxyUnkernel via LocalRouterProxy forwards Nix Cache HTTPS to NixCacheWorker")
   reachable proxyUnkernelForwardsNixCache {
     role == ProxyUnkernel and path == LocalRouterProxy and dest == AuthProxyNixCache and proto == Https443 and outcome == GatewayHttpForwarded and worker == NixCacheWorker
+  }
+
+  @requirement("REQ-ZT-006", "ProxyUnkernel via LocalRouterProxy forwards Git Sign HTTPS to GitSignWorker")
+  reachable proxyUnkernelForwardsGitSign {
+    role == ProxyUnkernel and path == LocalRouterProxy and dest == AuthProxyGitSign and proto == Https443 and outcome == GatewayHttpForwarded and worker == GitSignWorker
   }
 
   // Documented residual risk #1 (verified witness):
