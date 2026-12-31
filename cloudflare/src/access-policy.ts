@@ -1,7 +1,12 @@
 import * as cloudflare from '@pulumi/cloudflare'
 
 import * as group from './access-group.ts'
-import { nixCacheCiServiceToken, warpAiBotServiceToken, warpBotMeshServiceToken } from './access-service-token.ts'
+import {
+  nixCacheCiReadServiceToken,
+  nixCacheCiServiceToken,
+  warpAiBotServiceToken,
+  warpBotMeshServiceToken,
+} from './access-service-token.ts'
 import * as config from './config.ts'
 
 export const allowPasskeys = new cloudflare.ZeroTrustAccessPolicy(
@@ -45,6 +50,17 @@ export const allowNixCacheCiServiceToken = new cloudflare.ZeroTrustAccessPolicy(
     decision: 'non_identity',
     includes: [{ serviceToken: { tokenId: nixCacheCiServiceToken.id } }],
     name: config.resourceName('allow-nix-cache-ci-service-token'),
+  },
+  { protect: true },
+)
+
+export const allowNixCacheCiReadServiceToken = new cloudflare.ZeroTrustAccessPolicy(
+  config.resourceName('allow-nix-cache-ci-read-service-token'),
+  {
+    accountId: config.accountID,
+    decision: 'non_identity',
+    includes: [{ serviceToken: { tokenId: nixCacheCiReadServiceToken.id } }],
+    name: config.resourceName('allow-nix-cache-ci-read-service-token'),
   },
   { protect: true },
 )

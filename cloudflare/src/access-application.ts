@@ -1,6 +1,7 @@
 import * as cloudflare from '@pulumi/cloudflare'
 
 import {
+  allowNixCacheCiReadServiceToken,
   allowNixCacheCiServiceToken,
   allowPasskeys,
   allowWarpAiBotServiceToken,
@@ -109,6 +110,24 @@ export const nixCacheCi = new cloudflare.ZeroTrustAccessApplication(
   { protect: true },
 )
 
+export const nixCacheCiRead = new cloudflare.ZeroTrustAccessApplication(
+  config.resourceName('nix-cache-ci-read'),
+  {
+    accountId: config.accountID,
+    allowedIdps: [],
+    appLauncherVisible: false,
+    autoRedirectToIdentity: false,
+    destinations: [{ type: 'public', uri: 'nix-cache-ci-read.totto2727.dev' }],
+    domain: 'nix-cache-ci-read.totto2727.dev',
+    name: config.resourceName('nix-cache-ci-read'),
+    policies: [{ id: allowNixCacheCiReadServiceToken.id, precedence: 1 }],
+    sessionDuration: '24h',
+    tags: [environmentTag.name, managedByTag.name, pulumiProjectTag.name, pulumiStackTag.name, repositoryTag.name],
+    type: 'self_hosted',
+  },
+  { protect: true },
+)
+
 // Existing Cloudflare One Client (WARP) device enrollment application.
 // Enforces passkey login for human devices and adds Service Auth for AI bot guests.
 export const warpDeviceEnrollment = new cloudflare.ZeroTrustAccessApplication(
@@ -137,3 +156,5 @@ export const fatedbAccessAudience = fatedb.aud
 export const fatedbAccessDomain = fatedb.domain
 export const nixCacheCiAccessAudience = nixCacheCi.aud
 export const nixCacheCiAccessDomain = nixCacheCi.domain
+export const nixCacheCiReadAccessAudience = nixCacheCiRead.aud
+export const nixCacheCiReadAccessDomain = nixCacheCiRead.domain
