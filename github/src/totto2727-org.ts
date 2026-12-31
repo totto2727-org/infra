@@ -150,7 +150,7 @@ export const llm = createRepository(
     sourceOwner: 'mizchi',
     sourceRepo: 'llm',
   },
-  ['test', 'verify'],
+  defaultRequiredChecks,
   { import: 'llm' },
 )
 export const llmProfiles = createRepository('llm-profiles', {
@@ -248,14 +248,10 @@ export const workgraph = createRepository('workgraph', {
   description:
     'Typed MoonBit workflow graphs with state reducers, scoped resources, LLM nodes, and coding-agent adapters',
 })
-export const x = createRepository(
-  'x',
-  {
-    description:
-      'MoonBit utilities for bounded collections, logical copying, filesystem paths, and JSON, YAML, and TOML conversion',
-  },
-  ['verify'],
-)
+export const x = createRepository('x', {
+  description:
+    'MoonBit utilities for bounded collections, logical copying, filesystem paths, and JSON, YAML, and TOML conversion',
+})
 export const templateGoSimple = createRepository('template-go-simple', {
   description: 'A simple Go CLI template with Nix, Just, and GitHub Actions',
   isTemplate: true,
